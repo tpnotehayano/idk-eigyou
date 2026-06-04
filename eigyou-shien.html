@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IDK 営業支援ツール（独立版）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+/* ===========================================================
+   IDK 営業支援ツール — スタイル
+   配色は unDraw のデフォルトアクセント（#6c63ff）に合わせています
+   =========================================================== */
+:root {
+  /* TOP NOTE ブランドカラー（ロゴから抽出：ブルー / ネイビー / チャコール） */
+  --accent: #1d6fc4;      /* TN ブライトブルー */
+  --accent-d: #18316f;    /* TN ネイビー */
+  --accent-l: #e7f0fb;    /* 淡いブルー */
+  --charcoal: #36363b;    /* TOP NOTE 文字色 */
+  --ink: #2b2b30;
+  --muted: #707482;
+  --line: #e4e7ee;
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --ok: #1f9d57;
+  --warn: #d97706;
+  --bad: #dc2626;
+  --info: #1d6fc4;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(24, 49, 111, .06), 0 8px 24px rgba(24, 49, 111, .07);
+  --sidebar-w: 252px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+h1, h2, h3 { margin: 0; }
+
+/* ---------- レイアウト ---------- */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
+  background: #ffffff; color: var(--charcoal); display: flex; flex-direction: column;
+  border-right: 1px solid var(--line); z-index: 40;
+}
+.main { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+
+.brand { padding: 22px 20px 16px; border-bottom: 1px solid var(--line); }
+.brand-logo { display: block; width: 160px; max-width: 100%; height: auto; }
+.brand-fallback { font-size: 22px; font-weight: 900; letter-spacing: .06em; color: var(--charcoal); }
+.brand-fallback span { color: var(--accent); }
+.brand-sub {
+  font-size: 11.5px; color: var(--muted); font-weight: 600; letter-spacing: .12em;
+  margin-top: 8px; padding-left: 2px;
+}
+
+.nav { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px; padding: 11px 13px;
+  border-radius: 10px; color: #555a66; font-size: 14px; font-weight: 600; transition: .15s;
+}
+.nav-item .ic { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: var(--bg); color: var(--charcoal); }
+.nav-item.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-d));
+  color: #fff; box-shadow: 0 6px 16px rgba(29,111,196,.32);
+}
+
+.sidebar-foot { padding: 14px; border-top: 1px solid var(--line); }
+.me { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--accent);
+  color: #fff; display: grid; place-items: center; font-weight: 700; flex: none;
+}
+.me-text strong { display: block; color: var(--charcoal); font-size: 13.5px; }
+.me-text span { font-size: 11.5px; color: var(--muted); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.85);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 16px; padding: 0 26px; height: 64px;
+}
+.page-title { font-size: 19px; font-weight: 700; }
+.topbar-actions { margin-left: auto; }
+.global-search {
+  width: 280px; max-width: 40vw; padding: 9px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; font-size: 13.5px; outline: none;
+}
+.global-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-l); }
+.hamburger { display: none; border: none; background: none; font-size: 22px; }
+
+.view { padding: 26px; flex: 1; }
+
+/* ---------- 汎用 ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.pad { padding: 20px; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.grid { display: grid; gap: 16px; }
+.muted { color: var(--muted); }
+.section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.section-head h2 { font-size: 16px; }
+.section-head .spacer { flex: 1; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  font-size: 13.5px; font-weight: 600; transition: .15s;
+}
+.btn:hover { border-color: #c9cdda; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+.btn.danger { color: var(--bad); border-color: #f3c6c6; }
+.btn.danger:hover { background: #fff0f0; }
+.btn.sm { padding: 6px 11px; font-size: 12.5px; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: #f0f1f7; }
+
+.input, .select, .textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13.5px; font-family: inherit; background: #fff; outline: none; color: var(--ink);
+}
+.input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-l); }
+.textarea { resize: vertical; min-height: 90px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #3a3f52; }
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field-row .field { flex: 1; min-width: 140px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700;
+}
+.badge.lead   { background: #eef2ff; color: #4338ca; }
+.badge.active { background: #fef3c7; color: #92400e; }
+.badge.won    { background: #dcfce7; color: #166534; }
+.badge.lost   { background: #fee2e2; color: #991b1b; }
+
+table.tbl { width: 100%; border-collapse: collapse; }
+.tbl th, .tbl td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.tbl th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: none; }
+.tbl tbody tr { transition: .12s; }
+.tbl tbody tr:hover { background: #fafbff; cursor: pointer; }
+
+/* ---------- ダッシュボード ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat { padding: 18px 20px; }
+.stat .label { font-size: 12.5px; color: var(--muted); }
+.stat .num { font-size: 28px; font-weight: 900; margin-top: 4px; }
+.stat .sub { font-size: 12px; margin-top: 4px; }
+.hero {
+  display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: center;
+  background: linear-gradient(120deg, #e7f0fb, #f5f9ff); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 28px 30px; margin-bottom: 20px;
+}
+.hero h2 { font-size: 22px; margin-bottom: 8px; }
+.hero img { width: 100%; max-width: 320px; justify-self: end; }
+
+/* ---------- 顧客 ---------- */
+.ai-bar { display: flex; gap: 10px; align-items: center; }
+.ai-bar .input { flex: 1; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip {
+  font-size: 12px; padding: 5px 11px; border-radius: 999px; background: #fff;
+  border: 1px solid var(--line); cursor: pointer; color: var(--muted);
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.ai-note { font-size: 12.5px; color: var(--accent-d); background: var(--accent-l); padding: 9px 13px; border-radius: 10px; margin-top: 12px; }
+
+.detail-grid { display: grid; grid-template-columns: 110px 1fr; gap: 10px 16px; font-size: 13.5px; }
+.detail-grid dt { color: var(--muted); }
+.history-item { padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.history-item .date { color: var(--muted); font-size: 11.5px; }
+
+/* ---------- 議事録 ---------- */
+.rec-panel { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+.rec-btn {
+  width: 92px; height: 92px; border-radius: 50%; border: none; font-size: 30px;
+  background: var(--accent); color: #fff; box-shadow: 0 10px 24px rgba(29,111,196,.4); transition: .15s;
+}
+.rec-btn.recording { background: var(--bad); animation: pulse 1.4s infinite; box-shadow: 0 10px 24px rgba(220,38,38,.45); }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+.rec-time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:6px; animation:pulse 1s infinite; }
+
+/* ---------- 見積 ---------- */
+.quote-items th, .quote-items td { padding: 8px 10px; }
+.quote-items input { padding: 7px 9px; }
+.quote-total { text-align: right; font-size: 14px; }
+.quote-total .grand { font-size: 22px; font-weight: 900; color: var(--accent-d); }
+
+/* ---------- 工程表（ガント：スプレッドシート風） ---------- */
+.gchart { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
+.gchart table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.gchart th, .gchart td {
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font-size: 11px; box-sizing: border-box; white-space: nowrap;
+}
+.gchart thead th { background: #f4f7fc; color: var(--charcoal); font-weight: 700; text-align: center; height: 26px; }
+/* 固定列の幅（s* の left と一致させる） */
+.gchart .c-no   { width: 30px;  min-width: 30px;  text-align: center; color: var(--muted); }
+.gchart .c-grp  { width: 96px;  min-width: 96px;  text-align: left; padding: 0 8px; }
+.gchart .c-item { width: 120px; min-width: 120px; text-align: left; padding: 0 8px; }
+.gchart .c-date { width: 56px;  min-width: 56px;  text-align: center; color: var(--muted); }
+/* 行・列の固定（フリーズペイン） */
+.gchart .sticky { position: sticky; background: #fff; z-index: 2; }
+.gchart thead th { position: sticky; top: 0; z-index: 3; }
+.gchart thead .sticky { z-index: 5; }
+.gchart .s0 { left: 0; }
+.gchart .s1 { left: 30px; }
+.gchart .s2 { left: 126px; }
+.gchart .s3 { left: 246px; }
+.gchart .s4 { left: 302px; }
+.gchart .day  { width: 21px; min-width: 21px; text-align: center; color: var(--muted); height: 24px; padding: 0; }
+.gchart .day.wend { background: #f6f3f4; color: #c0392b; }
+.gchart .mon  { text-align: center; font-weight: 700; background: #eaf1fb; color: var(--accent-d); }
+.gchart tbody tr.grp td,
+.gchart tbody tr.grp .sticky { background: #eef3fb; font-weight: 700; height: 26px; }
+.gchart tbody tr.grp .c-grp { color: var(--accent-d); }
+.gchart td.cell { padding: 0; position: relative; height: 24px; }
+.gchart td.cell.wend { background: #f6f3f4; }
+.gchart .bar { position: absolute; top: 4px; bottom: 4px; left: 0; right: 0; border-radius: 0; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.25); }
+.gchart .bar.first { left: 2px; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.gchart .bar.last  { right: 2px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.gchart .bar.gbar { top: 9px; bottom: 9px; opacity: .5; }
+.gchart .gtitle { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.gchart-wrap { margin-top: 6px; }
+.gtitle { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+
+/* 新規/既存 切替スイッチ */
+.seg { display:inline-flex; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px; gap:2px; }
+.seg-btn { border:0; background:transparent; padding:8px 18px; border-radius:999px; font-size:13px; font-weight:700; color:var(--muted); transition:.15s; }
+.seg-btn b { font-weight:700; opacity:.7; margin-left:3px; }
+.seg-btn:hover { color:var(--charcoal); }
+.seg-btn.on { background:#fff; color:var(--accent-d); box-shadow:var(--shadow); }
+.seg-btn.on b { color:var(--accent); opacity:1; }
+
+/* 全案件まとめ（マスター工程表：1案件=1行・同一タイムライン） */
+.gov td.cell { height: 30px; }
+.gov .day { width: 14px; min-width: 14px; }
+.gov .ov-no   { width: 70px;  min-width: 70px;  text-align: center; }
+.gov .ov-name { width: 150px; min-width: 150px; text-align: left;  padding: 0 8px; font-weight: 600; color: var(--ink); }
+.gov .ov-cust { width: 110px; min-width: 110px; text-align: left;  padding: 0 8px; color: var(--muted); }
+.gov .ov-due  { width: 92px;  min-width: 92px;  text-align: center; line-height: 1.4; padding: 3px 4px; color: var(--muted); }
+.gov .o0 { left: 0; }
+.gov .o1 { left: 70px; }
+.gov .o2 { left: 220px; }
+.gov .o3 { left: 330px; }
+.gov .ov-due .od-badge { margin-top: 3px; font-size: 10.5px; padding: 1px 7px; }
+.gov td.cell.today { box-shadow: inset 1.5px 0 0 #dc2626; }
+/* 主要日程：細い基準線＋ひし形マーカー（塗りつぶしバーは廃止） */
+.gov .ms-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); background: var(--line); }
+.gov .ms-mk { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg); border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; z-index: 3; }
+.ms-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--charcoal); margin: 2px 0 10px; }
+.ms-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ms-legend i { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); display: inline-block; }
+
+/* ---------- 商品 ---------- */
+.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+.prod-card { overflow: hidden; display: flex; flex-direction: column; }
+.prod-thumb { aspect-ratio: 16/10; background: linear-gradient(135deg,#e7f0fb,#f3f8ff); display: grid; place-items: center; position: relative; }
+.prod-thumb img { width: 70%; }
+.prod-thumb .play { position:absolute; inset:0; display:grid; place-items:center; }
+.prod-thumb .play span { width:54px; height:54px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; display:grid; place-items:center; font-size:22px; }
+.prod-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.prod-tag { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; align-self: flex-start; }
+.prod-tag.print { background: #e0f2fe; color: #075985; }
+.prod-tag.video { background: #fce7f3; color: #9d174d; }
+
+/* ---------- カレンダー ---------- */
+.cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cal-day { background: #fff; border: 1px solid var(--line); border-radius: 10px; min-height: 108px; padding: 8px; }
+.cal-day .dnum { font-size: 12px; font-weight: 700; color: var(--muted); }
+.cal-day.today { border-color: var(--accent); background: var(--accent-l); }
+.cal-day.other { background: #fafbfc; opacity: .55; }
+.cal-event { font-size: 11px; padding: 3px 6px; border-radius: 6px; margin-top: 4px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+.dow.sun { color: var(--bad); } .dow.sat { color: var(--info); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* ---------- チャット ---------- */
+.chat-wrap { display: grid; grid-template-columns: 240px 1fr; height: calc(100vh - 64px - 52px); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background:#fff; }
+.chat-side { border-right: 1px solid var(--line); display: flex; flex-direction: column; background:#fafbff; }
+.chat-side h4 { font-size: 11.5px; color: var(--muted); padding: 14px 16px 6px; text-transform: uppercase; letter-spacing:.04em; }
+.ch-item { display: flex; align-items: center; gap: 9px; padding: 9px 16px; font-size: 13.5px; cursor: pointer; }
+.ch-item:hover { background: #eef0fb; }
+.ch-item.active { background: var(--accent-l); color: var(--accent-d); font-weight: 700; }
+.ch-item .dotav { width: 26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none;}
+.chat-main { display: flex; flex-direction: column; }
+.chat-header { padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.chat-msgs { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 70%; }
+.msg .who { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+.msg .bubble { padding: 9px 13px; border-radius: 12px; background: #f0f1f7; font-size: 13.5px; line-height:1.5; }
+.msg.me { align-self: flex-end; text-align: right; }
+.msg.me .bubble { background: var(--accent); color: #fff; }
+.chat-input { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); }
+.chat-input .input { flex: 1; }
+
+/* ---------- モーダル / トースト ---------- */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,18,30,.5); display: grid; place-items: center; z-index: 60; padding: 20px; }
+.modal-overlay[hidden] { display: none; }  /* hidden属性のときは確実に非表示にする（display:grid を上書き） */
+.modal { background: #fff; border-radius: 16px; width: 100%; max-width: 640px; max-height: 88vh; overflow: auto; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+.modal-close { position: absolute; top: 14px; right: 14px; border: none; background: #f0f1f7; width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
+.modal-pad { padding: 26px; }
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+
+.toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 80; display: flex; flex-direction: column; gap: 10px; }
+.toast { background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13.5px; box-shadow: var(--shadow); animation: slidein .25s; }
+.toast.ok { background: var(--ok); } .toast.bad { background: var(--bad); }
+@keyframes slidein { from { transform: translateY(12px); opacity: 0; } }
+
+/* ---------- PIN 入室画面 ---------- */
+.lock {
+  position: fixed; inset: 0; z-index: 150;
+  background: linear-gradient(135deg, #18316f, #1d6fc4);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.lock-card {
+  background: #fff; border-radius: 18px; padding: 36px 34px; width: 100%; max-width: 360px;
+  text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.3);
+}
+.lock-logo { width: 180px; max-width: 80%; height: auto; margin-bottom: 14px; }
+.lock-title { font-size: 17px; font-weight: 800; color: var(--charcoal); }
+.lock-title span { background: var(--accent); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
+.lock-desc { font-size: 13px; color: var(--muted); margin: 8px 0 18px; }
+.pin-dots { display: flex; gap: 14px; justify-content: center; margin-bottom: 14px; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; background: #d8dce6; transition: .15s; }
+.pin-dots i.on { background: var(--accent); transform: scale(1.1); }
+.pin-input {
+  width: 100%; text-align: center; font-size: 26px; letter-spacing: .5em; padding: 12px;
+  border: 2px solid var(--line); border-radius: 12px; outline: none; font-family: inherit;
+}
+.pin-input:focus { border-color: var(--accent); }
+.lock-btn { width: 100%; justify-content: center; margin-top: 16px; padding: 13px; font-size: 15px; }
+.lock-err { color: var(--bad); font-size: 13px; font-weight: 600; min-height: 20px; margin-top: 10px; }
+.lock-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.lock-hint b { color: var(--accent-d); }
+.ver { font-size: 10.5px; color: #aeb3c0; text-align: center; margin-top: 10px; letter-spacing: .03em; }
+
+.empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+.empty img { width: 200px; opacity: .9; margin-bottom: 16px; }
+
+/* ---------- 納期管理 ---------- */
+.dlv-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.dlv-stat { flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.dlv-stat .n { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.dlv-stat .l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.dlv-h { font-size: 14px; margin: 18px 0 10px; color: var(--accent-d); }
+.dlv-tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.dlv-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+.dlv-table th, .dlv-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; white-space: nowrap; }
+.dlv-table th { font-size: 11.5px; color: var(--muted); font-weight: 600; background: #fafbfd; }
+.dlv-table tbody tr:last-child td { border-bottom: 0; }
+.dlv-table tbody tr:hover { background: var(--accent-l); }
+.od-badge { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.od-late { background: #fdeaea; color: var(--bad); }
+.od-soon { background: #fff2e2; color: var(--warn); }
+.od-ok   { background: #e7f6ee; color: var(--ok); }
+.od-none { background: #eef0f4; color: var(--muted); }
+.dlv-orders { display: flex; flex-direction: column; gap: 10px; }
+.ord-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.ord-card.done { border-color: #bfe3cd; background: #f6fcf8; }
+.ord-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ord-list { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ord-row { display: flex; align-items: center; gap: 10px; padding: 6px 2px; font-size: 13px; cursor: pointer; }
+.ord-row input { width: 17px; height: 17px; accent-color: var(--ok); flex: 0 0 auto; }
+.ord-no { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ord-title { color: var(--ink); }
+.ord-amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ord-date { font-size: 12px; min-width: 92px; text-align: right; }
+
+/* ---------- レスポンシブ ---------- */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); transition: .25s; }
+  .sidebar.open { transform: none; }
+  .main { margin-left: 0; }
+  .hamburger { display: block; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero { grid-template-columns: 1fr; } .hero img { display: none; }
+  .rec-panel { grid-template-columns: 1fr; }
+  .chat-wrap { grid-template-columns: 1fr; }
+  .chat-side { display: none; }
+}
+
+</style>
+</head>
+<body>
+  <!-- エラー表示バナー（問題があれば画面に出す） -->
+  <div id="errBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:200;background:#dc2626;color:#fff;padding:10px 16px;font-size:13px;font-family:sans-serif"></div>
+
+  <!-- PIN入室画面 -->
+  <div class="lock" id="lockScreen">
+    <div class="lock-card">
+      <img class="lock-logo" id="lockLogo" alt="TOP NOTE" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+gAAADICAYAAAB758tPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDIgNzkuYTZhNjM5NiwgMjAyNC8wMy8xMi0wNzo0ODoyMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI1LjkgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNC0wNy0xMFQyMzo1ODoyOSswOTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiBwaG90b3Nob3A6Q29sb3JNb2RlPSIzIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjA3OWViNzhkLTAxZWUtNTk0ZS04MTAxLWJlNzg2MjBlZmNmYiIgeG1wTU06RG9jdW1lbnRJRD0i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" />
+      <div class="lock-title">営業支援ツール <span>DEMO</span></div>
+      <p class="lock-desc">PINコードを入力して入室してください</p>
+      <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" />
+      <button class="btn primary lock-btn" id="pinEnter">入室する</button>
+      <div class="lock-err" id="pinErr"></div>
+      <div class="lock-hint">デモ用PIN：<b>1234</b></div>
+    </div>
+  </div>
+
+  <!-- サイドバー -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img class="brand-logo" id="brandLogo" alt="TOP NOTE" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+gAAADICAYAAAB758tPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDIgNzkuYTZhNjM5NiwgMjAyNC8wMy8xMi0wNzo0ODoyMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI1LjkgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNC0wNy0xMFQyMzo1ODoyOSswOTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiBwaG90b3Nob3A6Q29sb3JNb2RlPSIzIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjA3OWViNzhkLTAxZWUtNTk0ZS04MTAxLWJlNzg2MjBlZmNmYiIgeG1wTU06RG9jdW1lbnRJRD0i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" onerror="this.style.display='none';var f=document.getElementById('brandFallback');if(f)f.style.display='block';" />
+      <div id="brandFallback" class="brand-fallback" style="display:none">TOP <span>NOTE</span></div>
+      <div class="brand-sub">営業支援ツール</div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" class="nav-item" data-view="dashboard"><span class="ic">🏠</span>ダッシュボード</a>
+      <a href="#customers" class="nav-item" data-view="customers"><span class="ic">👥</span>顧客管理</a>
+      <a href="#minutes" class="nav-item" data-view="minutes"><span class="ic">🎙️</span>議事録作成</a>
+      <a href="#quotes" class="nav-item" data-view="quotes"><span class="ic">📄</span>見積作成</a>
+      <a href="#projects" class="nav-item" data-view="projects"><span class="ic">📊</span>工程表</a>
+      <a href="#delivery" class="nav-item" data-view="delivery"><span class="ic">🚚</span>納期管理</a>
+      <a href="#products" class="nav-item" data-view="products"><span class="ic">📦</span>商品紹介</a>
+      <a href="#calendar" class="nav-item" data-view="calendar"><span class="ic">📅</span>スケジュール</a>
+      <a href="#chat" class="nav-item" data-view="chat"><span class="ic">💬</span>社内チャット</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="me">
+        <div class="avatar" id="meAvatar">早</div>
+        <div class="me-text"><strong id="meName">早野 光平</strong><span>営業部</span></div>
+      </div>
+      <div class="ver" id="verStamp">build 2026.06.01</div>
+    </div>
+  </aside>
+
+  <!-- メイン -->
+  <main class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="メニュー">☰</button>
+      <h1 class="page-title" id="pageTitle">ダッシュボード</h1>
+      <div class="topbar-actions">
+        <input type="search" id="globalSearch" class="global-search" placeholder="顧客・案件を検索…" />
+      </div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+
+  <!-- モーダル -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true">
+      <button class="modal-close" id="modalClose" aria-label="閉じる">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <script>
+// TOP NOTE ロゴ（Base64データURI）— ビルド時にインライン化されます
+window.TOPNOTE_LOGO_H = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+gAAADICAYAAAB758tPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDIgNzkuYTZhNjM5NiwgMjAyNC8wMy8xMi0wNzo0ODoyMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI1LjkgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNC0wNy0xMFQyMzo1ODoyOSswOTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjQtMDctMTFUMDA6MDA6MjgrMDk6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiBwaG90b3Nob3A6Q29sb3JNb2RlPSIzIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjA3OWViNzhkLTAxZWUtNTk0ZS04MTAxLWJlNzg2MjBlZmNmYiIgeG1wTU06RG9jdW1lbnRJRD0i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";
+window.TOPNOTE_LOGO_SQ = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArwAAAMgCAYAAADBabHPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDIgNzkuYTZhNjM5NiwgMjAyNC8wMy8xMi0wNzo0ODoyMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI1LjkgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNC0wNy0xMFQyMzozODo1NCswOTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjQtMDctMTBUMjM6NDE6NDcrMDk6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjQtMDctMTBUMjM6NDE6NDcrMDk6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiBwaG90b3Nob3A6Q29sb3JNb2RlPSIzIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOmQ1ZmFjZmZjLWIzNGItYjc0Yi1hOGRiLWEyMjIyNmIwN2VhMiIgeG1wTU06RG9jdW1lbnRJRD0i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9RAwb4IXAPrlzONv+Y211EPAPAleAOifkeilTwQvAPST6KU3BC8A9NSxiNETP/zrG0/88K8XqWeBJgleAOi35YgQvWRN8AIAgxC9ZEzwAgARopeMCV4A4KZBRHz3iR/+9UHiOaBWghcA2K+Icqd3kHgOqI3gBQBuV0TExhM/9GuDxHNALQQvAHA3RZTRu5J4DjgywQsA3EsRERef+KFfGyWeA45E8AIAD7ImeukywQsAzEL00lmCFwCY1doTP/Rr51MPAQcleAGAgzj9xA/92lrqIeAgBC8AcFCjJ37wV0UvnfFQ6gEAgE4aPfGDv5p6BpiJHV4A4LBGqQeAWQheAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCFwCArAleAACyJngBAMia4AUAIGuCF4CmraYeAOg3wQtAo67+3x8ah+gFEhK8ADTu6tc+NI6IkxExTTsJ0EeCF4C5uPq1D22G6AUSELwAzM3Vr31oEhEnI/amiUcBekTwAjBXr0evnV5gPgQvAHN39WsfnkTEkxExSTsJ0AeCF4Akrn7tw9Mod3onaScBcid4AUhG9ALzIHgBSGpf9K6nnQTIleAFILmrX/vw9OrXP3wqIsapZwHyI3gBaI2rX//wasTeOPUcQF4ELwCtcvXrZ1bDTi9QI8ELQOtU0ftc6jmAPAheAFrp6tfPXIiI1dRzAN0neAForenXz4xD9AJHJHgBaDXRCxyV4AWg9abbZ8YRcSJib5p4FKCDBC8AnTDdPjOJ8gEV07STAF0jeAHojOn22UmIXuCABC8AnbIveidpJwG6QvAC0DmiFzgIwQtAJ023z05D9AIzELwAdJboBWYheAHotOnOzejdGyceBWgpwQtA5013zk6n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";
+
+
+/* ===========================================================
+   Store — localStorage を使った簡易データ層 + シードデータ
+   アイ・ディ・ケイ（FA装置メーカー想定）の営業データ
+   =========================================================== */
+const Store = (() => {
+  const KEY = "idk_sales_tool_stable_h4";
+  let db = null;
+  let canStore = true; // localStorage が使えない環境（file:// 制限等）では false にしてメモリ動作
+
+  const STAFF = [
+    { id: "u1", name: "早野 光平", dept: "営業部", email: "k.hayano@tpnote.com", color: "#1d6fc4" },
+    { id: "u2", name: "佐藤 大輔",  dept: "営業部", email: "sato@idk.example.co.jp", color: "#16a34a" },
+    { id: "u3", name: "鈴木 美咲",  dept: "営業部", email: "suzuki@idk.example.co.jp", color: "#d97706" },
+    { id: "u4", name: "田中 健一",  dept: "技術部", email: "tanaka@idk.example.co.jp", color: "#2563eb" },
+    { id: "u5", name: "渡辺 由美",  dept: "営業部", email: "watanabe@idk.example.co.jp", color: "#db2777" },
+  ];
+
+  function seed() {
+    const today = new Date();
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const plus = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return iso(d); };
+
+    return {
+      meId: "u1",
+      staff: STAFF,
+      customers: [
+        {
+          id: "c1", company: "北陸オートメーション株式会社", contactName: "山本 部長",
+          email: "yamamoto@hokuriku-auto.example.jp", phone: "076-123-4567",
+          industry: "自動車部品", region: "富山県", status: "active", rank: "A",
+          notes: "搬送ライン更新の引き合い。予算3,000万規模。",
+          history: [
+            { date: plus(-12), text: "初回訪問。既存ラインの老朽化が課題。" },
+            { date: plus(-4),  text: "概算見積を提示。来月役員会で検討予定。" },
+          ],
+        },
+        {
+          id: "c2", company: "東海精密工業株式会社", contactName: "中村 課長",
+          email: "nakamura@tokai-seimitsu.example.jp", phone: "052-987-6543",
+          industry: "電子部品", region: "愛知県", status: "won", rank: "A",
+          notes: "検査装置を受注。リピート見込み高い。",
+          history: [
+            { date: plus(-40), text: "外観検査装置を受注（1,800万）。" },
+            { date: plus(-8),  text: "FAT日程を調整中。" },
+          ],
+        },
+        {
+          id: "c3", company: "関西メディカル機器株式会社", contactName: "小林 主任",
+          email: "kobayashi@kansai-med.example.jp", phone: "06-111-2222",
+          industry: "医療機器", region: "大阪府", status: "lead", rank: "B",
+          notes: "組立自動化に興味。情報収集段階。",
+          history: [{ date: plus(-3), text: "展示会で名刺交換。資料送付済み。" }],
+        },
+        {
+          id: "c4", company: "信州フードテック株式会社", contactName: "加藤 工場長",
+          email: "kato@shinshu-food.example.jp", phone: "026-333-4444",
+          industry: "食品", region: "長野県", status: "active", rank: "B",
+          notes: "包装ラインの省人化を検討中。",
+          history: [{ date: plus(-6), text: "現地調査を実施。配線レイアウトに制約あり。" }],
+        },
+        {
+          id: "c5", company: "横浜ロボティクス株式会社", contactName: "伊藤 室長",
+          email: "ito@yokohama-robotics.example.jp", phone: "045-555-6666",
+          industry: "ロボット", region: "神奈川県", status: "lost", rank: "C",
+          notes: "他社にて発注。価格差が決め手とのこと。",
+          history: [{ date: plus(-30), text: "失注。次回更新時に再提案予定。" }],
+        },
+        {
+          id: "c6", company: "九州半導体マテリアル株式会社", contactName: "松本 部長",
+          email: "matsumoto@kyushu-semi.example.jp", phone: "092-777-8888",
+          industry: "半導体", region: "福岡県", status: "active", rank: "A",
+          notes: "クリーン対応の搬送装置。納期がタイト。",
+          history: [{ date: plus(-2), text: "仕様確認MTG。FAT前倒しの要望あり。" }],
+        },
+      ],
+      quotes: [
+        {
+          id: "q1", customerId: "c1", quoteNo: "IDK-2026-0012", date: plus(-4),
+          items: [
+            { name: "搬送コンベアユニット 一式", qty: 1, unit: "式", price: 12500000 },
+            { name: "制御盤（PLC・配線含む）", qty: 1, unit: "式", price: 6800000 },
+            { name: "据付・現地調整", qty: 1, unit: "式", price: 2200000 },
+          ],
+          taxRate: 10, notes: "納期：受注後5ヶ月。現地作業費は別途精算。",
+        },
+      ],
+      minutes: [
+        {
+          id: "m1", customerId: "c6", title: "仕様確認MTG", date: plus(-2),
+          attendees: "松本部長、田中（技術）、早野", toEmail: "matsumoto@kyushu-semi.example.jp",
+          body: "・クリーン度クラス1000対応が必須。\n・FATを当初予定より2週間前倒ししたい。\n・搬送速度は最大1.2m/sで合意。\n・次回、詳細設計レビューを2週間後に実施。",
+        },
+      ],
+      projects: [
+        {
+          id: "p1", customerId: "c2", machineNo: "M1281", name: "カートン開梱機 製作", startDate: plus(-15),
+          kind: "existing", deliveryDate: plus(133),
+          // orders: この機械に紐づく注文書。すべて received:true で「受注確定」扱い
+          orders: [
+            { id: "o1", no: "PO-2026-0012", title: "本体一式",           amount: 21500000, received: true,  date: plus(-15) },
+            { id: "o2", no: "PO-2026-0019", title: "追加オプション（安全柵）", amount: 1800000,  received: false, date: "" },
+          ],
+          // schedule: 大工程(group)配下に小工程(item)を持つスプレッドシート型の工程表
+          schedule: [
+            { group: "発注書・仕様書", item: "発注書",        start: plus(-15), end: plus(5)   },
+            { group: "発注書・仕様書", item: "制作仕様書",      start: plus(-10), end: plus(5)   },
+            { group: "設計",         item: "組立図発行",      start: plus(3),   end: plus(25)  },
+            { group: "設計",         item: "部品図発行",      start: plus(3),   end: plus(25)  },
+            { group: "制作",         item: "部品製作",        start: plus(25),  end: plus(50)  },
+            { group: "制作",         item: "購入部品",        start: plus(3),   end: plus(25)  },
+            { group: "制作",         item: "商品",           start: plus(3),   end: plus(25)  },
+            { group: "電気",         item: "電気設計",        start: plus(30),  end: plus(43)  },
+            { group: "電気",         item: "制御盤",          start: plus(30),  end: plus(60)  },
+            { group: "組立",         item: "機械組立",        start: plus(51),  end: plus(70)  },
+            { group: "組立",         item: "電気工事",        start: plus(71),  end: plus(77)  },
+            { group: "試運転",       item: "ソフト",          start: plus(78),  end: plus(84)  },
+            { group: "試運転",       item: "試運転",          start: plus(85),  end: plus(105) },
+            { group: "FAT",         item: "社内検査",        start: plus(99),  end: plus(105) },
+            { group: "FAT",         item: "FAT検査図書",      start: plus(71),  end: plus(77)  },
+            { group: "FAT",         item: "FAT",            start: plus(106), end: plus(110) },
+            { group: "搬入",         item: "搬入据付（出荷）",  start: plus(118), end: plus(118) },
+            { group: "搬入",         item: "搬入据付（搬入）",  start: plus(119), end: plus(119) },
+            { group: "搬入",         item: "試運転バリデーション", start: plus(121), end: plus(133) },
+          ],
+        },
+        {
+          id: "p2", customerId: "c6", machineNo: "M1290", name: "外観検査ユニット 製作", startDate: plus(-5),
+          kind: "new", deliveryDate: plus(61),
+          orders: [
+            { id: "o3", no: "PO-2026-0021", title: "一式", amount: 18000000, received: true, date: plus(-5) },
+          ],
+          schedule: [
+            { group: "発注書・仕様書", item: "発注書",     start: plus(-5),  end: plus(3)  },
+            { group: "設計",         item: "組立図発行",  start: plus(2),   end: plus(14) },
+            { group: "制作",         item: "部品製作",    start: plus(15),  end: plus(30) },
+            { group: "電気",         item: "電気設計",    start: plus(16),  end: plus(26) },
+            { group: "組立",         item: "機械組立",    start: plus(31),  end: plus(42) },
+            { group: "試運転",       item: "試運転",      start: plus(43),  end: plus(52) },
+            { group: "FAT",         item: "FAT",        start: plus(53),  end: plus(56) },
+            { group: "搬入",         item: "搬入据付",    start: plus(60),  end: plus(61) },
+          ],
+        },
+        {
+          id: "p3", customerId: "c1", machineNo: "M1305", name: "パレタイズロボット 製作", startDate: plus(-30),
+          kind: "new", deliveryDate: plus(18),
+          orders: [
+            { id: "o4", no: "PO-2025-0098", title: "本体",          amount: 24000000, received: true, date: plus(-30) },
+            { id: "o5", no: "PO-2025-0105", title: "搬送コンベア追加", amount: 3200000,  received: true, date: plus(-20) },
+          ],
+          schedule: [
+            { group: "発注書・仕様書", item: "発注書",     start: plus(-30), end: plus(-22) },
+            { group: "設計",         item: "組立図発行",  start: plus(-24), end: plus(-12) },
+            { group: "制作",         item: "部品製作",    start: plus(-11), end: plus(2)   },
+            { group: "電気",         item: "制御盤",      start: plus(-10), end: plus(4)   },
+            { group: "組立",         item: "機械組立",    start: plus(3),   end: plus(9)   },
+            { group: "試運転",       item: "試運転",      start: plus(10),  end: plus(14)  },
+            { group: "FAT",         item: "FAT",        start: plus(15),  end: plus(16)  },
+            { group: "搬入",         item: "搬入据付",    start: plus(17),  end: plus(18)  },
+          ],
+        },
+      ],
+      products: [
+        { id: "pr1", name: "高速搬送コンベアシステム HS-X", category: "搬送", type: "print",
+          desc: "最大1.5m/sの高速搬送に対応。モジュール構成で柔軟にライン設計が可能。",
+          image: "https://undraw.co/api/illustrations/random?placeholder=conveyor", file: "#" },
+        { id: "pr2", name: "AI外観検査ユニット VisionPro", category: "検査", type: "print",
+          desc: "ディープラーニングによる外観検査。微細な傷・異物も高精度に検出。",
+          image: "#", file: "#" },
+        { id: "pr3", name: "協働ロボット組立セル CoBot-Cell", category: "組立", type: "video",
+          desc: "人と協働する安全柵レス組立セル。段取り替えが容易。", image: "#",
+          video: "https://www.youtube.com/embed/aqz-KE-bpKQ" },
+        { id: "pr4", name: "スマート制御盤 i-Panel", category: "制御", type: "print",
+          desc: "遠隔監視・予知保全に対応した次世代制御盤。", image: "#", file: "#" },
+        { id: "pr5", name: "導入事例ムービー（自動車部品ライン）", category: "事例", type: "video",
+          desc: "搬送〜検査〜組立までの一貫自動化ラインの導入事例。", image: "#",
+          video: "https://www.youtube.com/embed/ScMzIvxBSi4" },
+      ],
+      // チャット：channels（部署）と DM
+      channels: [
+        { id: "ch1", name: "営業部", type: "dept", members: ["u1","u2","u3","u5"] },
+        { id: "ch2", name: "技術部連携", type: "dept", members: ["u1","u2","u4"] },
+        { id: "ch3", name: "全社お知らせ", type: "dept", members: ["u1","u2","u3","u4","u5"] },
+      ],
+      messages: [
+        { id:"msg1", channelId:"ch1", from:"u2", text:"北陸オートメーションさん、役員会の結果いつ頃わかりそう？", time: plus(-1)+" 09:12" },
+        { id:"msg2", channelId:"ch1", from:"u1", text:"来週前半に連絡もらえる予定です。概算は好感触でした。", time: plus(-1)+" 09:15" },
+        { id:"msg3", channelId:"ch2", from:"u4", text:"九州半導体の件、FAT前倒しは設計を2名追加すれば対応可能です。", time: plus(0)+" 10:02" },
+        { id:"msg_dm_u3", channelId:"dm:u3", from:"u3", text:"関西メディカルさんの追加資料、共有ありがとうございました！", time: plus(0)+" 11:20" },
+      ],
+      calendar: [
+        { id:"e1", staffId:"u1", title:"北陸オート 訪問", date: plus(1), start:"10:00", end:"12:00", type:"visit" },
+        { id:"e2", staffId:"u2", title:"東海精密 FAT立会", date: plus(2), start:"13:00", end:"17:00", type:"fat" },
+        { id:"e3", staffId:"u3", title:"関西メディカル TEL", date: plus(0), start:"15:00", end:"15:30", type:"call" },
+        { id:"e4", staffId:"u1", title:"九州半導体 仕様MTG", date: plus(3), start:"14:00", end:"16:00", type:"meeting" },
+        { id:"e5", staffId:"u5", title:"信州フード 現地調査", date: plus(4), start:"09:00", end:"15:00", type:"visit" },
+        { id:"e6", staffId:"u1", title:"営業部 定例会", date: plus(0), start:"17:00", end:"18:00", type:"meeting" },
+      ],
+    };
+  }
+
+  // localStorage を安全に読み書き（使えない環境でも例外を投げない）
+  function safeGet() { try { return localStorage.getItem(KEY); } catch (e) { canStore = false; return null; } }
+  function safeSet(v) { try { localStorage.setItem(KEY, v); } catch (e) { canStore = false; } }
+
+  function load() {
+    const raw = safeGet();
+    try { db = raw ? JSON.parse(raw) : seed(); } catch (e) { db = seed(); }
+    save();
+  }
+  function save() { safeSet(JSON.stringify(db)); }
+  function reset() { db = seed(); save(); }
+
+  const uid = (p) => p + Math.random().toString(36).slice(2, 8);
+
+  load();
+
+  return {
+    get: () => db,
+    canStore: () => canStore,
+    save, reset, uid,
+    me: () => db.staff.find(s => s.id === db.meId),
+    staff: () => db.staff,
+    staffById: (id) => db.staff.find(s => s.id === id),
+    customerById: (id) => db.customers.find(c => c.id === id),
+  };
+})();
+
+
+/* ===========================================================
+   UI — 共通ヘルパー（モーダル・トースト・エスケープ・整形）
+   =========================================================== */
+const UI = (() => {
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (m) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+  const yen = (n) => "¥" + Number(n || 0).toLocaleString("ja-JP");
+
+  function toast(msg, type = "") {
+    const wrap = $("#toastWrap");
+    const el = document.createElement("div");
+    el.className = "toast " + type;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transition = ".3s"; }, 2600);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function modal(html) {
+    $("#modalBody").innerHTML = `<div class="modal-pad">${html}</div>`;
+    $("#modalOverlay").hidden = false;
+  }
+  function closeModal() {
+    $("#modalOverlay").hidden = true;
+    $("#modalBody").innerHTML = "";
+  }
+
+  function statusBadge(status) {
+    const map = {
+      lead:   ["lead", "見込み"],
+      active: ["active", "商談中"],
+      won:    ["won", "受注"],
+      lost:   ["lost", "失注"],
+    };
+    const [cls, label] = map[status] || ["lead", status];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+
+  // 初期化（モーダルの閉じる操作）
+  function init() {
+    $("#modalClose").addEventListener("click", closeModal);
+    $("#modalOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "modalOverlay") closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("#modalOverlay").hidden) closeModal();
+    });
+  }
+
+  return { $, $$, esc, yen, toast, modal, closeModal, statusBadge, init };
+})();
+
+
+/* ===========================================================
+   顧客管理 + AI検索/絞り込み
+   AI検索：自然文を解析して条件抽出（業種・地域・ステータス・ランク・キーワード）
+   =========================================================== */
+const Customers = (() => {
+  const { $, esc, modal, closeModal, toast, statusBadge } = UI;
+  let aiQuery = "";
+
+  // --- 「AI」風 自然文パーサ ---------------------------------
+  // 文章からフィルタ条件を推定して返す
+  function parseQuery(q) {
+    const text = q.trim();
+    const cond = { statuses: [], regions: [], industries: [], ranks: [], keywords: [], explain: [] };
+    if (!text) return cond;
+
+    const statusMap = [
+      [/受注|成約|決ま/,"won","受注済み"],
+      [/失注|断ら|他社|negat/i,"lost","失注"],
+      [/商談中|進行|提案中|検討/,"active","商談中"],
+      [/見込|リード|新規|これから/,"lead","見込み"],
+    ];
+    statusMap.forEach(([re,val,lbl]) => { if (re.test(text)) { cond.statuses.push(val); cond.explain.push("ステータス="+lbl);} });
+
+    // 地域（都道府県の主要キーワード）
+    ["富山","愛知","大阪","長野","神奈川","福岡","東京","北陸","関西","東海","九州","信州","横浜"].forEach(r => {
+      if (text.includes(r)) { cond.regions.push(r); cond.explain.push("地域≈"+r); }
+    });
+
+    // 業種
+    ["自動車","電子","医療","食品","ロボット","半導体"].forEach(i => {
+      if (text.includes(i)) { cond.industries.push(i); cond.explain.push("業種≈"+i); }
+    });
+
+    // ランク
+    const rk = text.match(/[ABC]ランク|ランク\s*([ABC])|重要顧客|優良/);
+    if (/重要顧客|優良|Aランク|ランク\s*A/.test(text)) { cond.ranks.push("A"); cond.explain.push("ランク=A"); }
+
+    // フォロー系の意図 → 商談中＋見込みに寄せる
+    if (/フォロー|追客|今月|アプローチ/.test(text) && cond.statuses.length === 0) {
+      cond.statuses.push("active","lead"); cond.explain.push("意図=要フォロー(商談中・見込み)");
+    }
+
+    // 残ったキーワード（会社名・自由語）
+    const stop = /受注|成約|失注|商談中|見込|リード|新規|フォロー|追客|今月|重要顧客|優良|ランク|顧客|お客|の|を|に|で|は|教えて|探して|一覧|表示|して|ください|と|や/g;
+    const rest = text.replace(stop, " ").replace(/[ABC]/g," ").trim();
+    rest.split(/[\s、,]+/).filter(w => w.length >= 2).forEach(w => cond.keywords.push(w));
+
+    return cond;
+  }
+
+  function match(c, cond) {
+    if (cond.statuses.length && !cond.statuses.includes(c.status)) return false;
+    if (cond.ranks.length && !cond.ranks.includes(c.rank)) return false;
+    if (cond.regions.length && !cond.regions.some(r => c.region.includes(r) || c.company.includes(r))) return false;
+    if (cond.industries.length && !cond.industries.some(i => c.industry.includes(i))) return false;
+    if (cond.keywords.length) {
+      const hay = (c.company + c.contactName + c.industry + c.region + c.notes).toLowerCase();
+      if (!cond.keywords.every(k => hay.includes(k.toLowerCase()))) return false;
+    }
+    return true;
+  }
+
+  function render() {
+    const db = Store.get();
+    const cond = parseQuery(aiQuery);
+    const list = db.customers.filter(c => match(c, cond));
+    const hasAI = aiQuery.trim().length > 0;
+
+    const aiNote = hasAI
+      ? `<div class="ai-note">🤖 AIが解釈した条件： ${cond.explain.length ? esc(cond.explain.join(" / ")) : "自由キーワード検索"} ＝ <strong>${list.length}件</strong> ヒット</div>`
+      : "";
+
+    return `
+      <div class="card pad" style="margin-bottom:18px">
+        <div class="ai-bar">
+          <input id="aiQuery" class="input" placeholder="🤖 AI検索：例『富山県で商談中の自動車関連を探して』『今月フォローすべき重要顧客』" value="${esc(aiQuery)}" />
+          <button class="btn primary" id="aiRun">検索</button>
+          <button class="btn" id="aiClear">クリア</button>
+        </div>
+        <div class="chips">
+          <span class="chip" data-q="商談中の顧客">商談中の顧客</span>
+          <span class="chip" data-q="受注した重要顧客">受注した重要顧客</span>
+          <span class="chip" data-q="今月フォローすべき見込み客">要フォロー</span>
+          <span class="chip" data-q="半導体 業種">半導体業種</span>
+          <span class="chip" data-q="富山県">富山県</span>
+        </div>
+        ${aiNote}
+      </div>
+
+      <div class="card">
+        <div class="section-head pad" style="padding-bottom:0">
+          <h2>顧客一覧</h2><span class="muted">${list.length} 件</span>
+          <span class="spacer"></span>
+          <button class="btn primary sm" id="addCustomer">＋ 新規顧客</button>
+        </div>
+        ${list.length ? `
+        <table class="tbl">
+          <thead><tr><th>会社名 / 担当</th><th>業種</th><th>地域</th><th>ランク</th><th>ステータス</th><th>最終接触</th></tr></thead>
+          <tbody>
+            ${list.map(c => `
+              <tr data-id="${c.id}">
+                <td><strong>${esc(c.company)}</strong><br><span class="muted">${esc(c.contactName)}</span></td>
+                <td>${esc(c.industry)}</td>
+                <td>${esc(c.region)}</td>
+                <td>${esc(c.rank)}</td>
+                <td>${statusBadge(c.status)}</td>
+                <td class="muted">${c.history?.[c.history.length-1]?.date || "—"}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>` : `
+        <div class="empty">
+          <img src="https://cdn.jsdelivr.net/gh/undraw/undraw-illustrations@main/svg/the_search.svg" alt="" onerror="this.style.display='none'"/>
+          <p>条件に合う顧客が見つかりませんでした。</p>
+        </div>`}
+      </div>`;
+  }
+
+  function detail(id) {
+    const c = Store.customerById(id);
+    if (!c) return;
+    const db = Store.get();
+    const quotes = db.quotes.filter(q => q.customerId === id);
+    const projs = db.projects.filter(p => p.customerId === id);
+    modal(`
+      <h3>${esc(c.company)} ${statusBadge(c.status)}</h3>
+      <dl class="detail-grid">
+        <dt>担当者</dt><dd>${esc(c.contactName)}</dd>
+        <dt>メール</dt><dd><a href="mailto:${esc(c.email)}" style="color:var(--accent-d)">${esc(c.email)}</a></dd>
+        <dt>電話</dt><dd>${esc(c.phone)}</dd>
+        <dt>業種 / 地域</dt><dd>${esc(c.industry)} ／ ${esc(c.region)}</dd>
+        <dt>ランク</dt><dd>${esc(c.rank)}</dd>
+        <dt>メモ</dt><dd>${esc(c.notes)}</dd>
+      </dl>
+      <h4 style="margin:18px 0 8px;font-size:14px">商談履歴</h4>
+      <div>
+        ${(c.history||[]).slice().reverse().map(h => `
+          <div class="history-item"><div class="date">${h.date}</div>${esc(h.text)}</div>`).join("") || '<span class="muted">履歴なし</span>'}
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label>商談メモを追加</label>
+        <div style="display:flex;gap:8px">
+          <input id="histText" class="input" placeholder="例：見積を再提示。次回は来週。" />
+          <button class="btn primary" id="histAdd">追加</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="muted" style="font-size:12.5px">関連：見積 ${quotes.length}件 / 工程表 ${projs.length}件</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn sm" id="editCustomer">編集</button>
+        <button class="btn danger sm" id="delCustomer">削除</button>
+      </div>
+    `);
+    $("#histAdd").onclick = () => {
+      const t = $("#histText").value.trim();
+      if (!t) return;
+      c.history = c.history || [];
+      c.history.push({ date: new Date().toISOString().slice(0,10), text: t });
+      Store.save(); toast("商談メモを追加しました", "ok"); detail(id);
+    };
+    $("#editCustomer").onclick = () => form(c);
+    $("#delCustomer").onclick = () => {
+      if (!confirm(`${c.company} を削除しますか？`)) return;
+      const db = Store.get();
+      db.customers = db.customers.filter(x => x.id !== id);
+      Store.save(); closeModal(); toast("削除しました"); App.refresh();
+    };
+  }
+
+  function form(c) {
+    const isNew = !c;
+    c = c || {};
+    modal(`
+      <h3>${isNew ? "新規顧客の登録" : "顧客情報の編集"}</h3>
+      <div class="field"><label>会社名 *</label><input id="f_company" class="input" value="${esc(c.company||"")}"></div>
+      <div class="field-row">
+        <div class="field"><label>担当者</label><input id="f_contact" class="input" value="${esc(c.contactName||"")}"></div>
+        <div class="field"><label>電話</label><input id="f_phone" class="input" value="${esc(c.phone||"")}"></div>
+      </div>
+      <div class="field"><label>メール</label><input id="f_email" class="input" value="${esc(c.email||"")}"></div>
+      <div class="field-row">
+        <div class="field"><label>業種</label><input id="f_industry" class="input" value="${esc(c.industry||"")}"></div>
+        <div class="field"><label>地域</label><input id="f_region" class="input" value="${esc(c.region||"")}"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>ランク</label>
+          <select id="f_rank" class="select">${["A","B","C"].map(r=>`<option ${c.rank===r?"selected":""}>${r}</option>`).join("")}</select>
+        </div>
+        <div class="field"><label>ステータス</label>
+          <select id="f_status" class="select">
+            ${[["lead","見込み"],["active","商談中"],["won","受注"],["lost","失注"]].map(([v,l])=>`<option value="${v}" ${c.status===v?"selected":""}>${l}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>メモ</label><textarea id="f_notes" class="textarea">${esc(c.notes||"")}</textarea></div>
+      <div class="row"><span class="spacer" style="flex:1"></span>
+        <button class="btn" id="f_cancel">キャンセル</button>
+        <button class="btn primary" id="f_save">保存</button>
+      </div>
+    `);
+    $("#f_cancel").onclick = closeModal;
+    $("#f_save").onclick = () => {
+      const company = $("#f_company").value.trim();
+      if (!company) { toast("会社名は必須です", "bad"); return; }
+      const db = Store.get();
+      const data = {
+        company, contactName: $("#f_contact").value.trim(), phone: $("#f_phone").value.trim(),
+        email: $("#f_email").value.trim(), industry: $("#f_industry").value.trim(),
+        region: $("#f_region").value.trim(), rank: $("#f_rank").value, status: $("#f_status").value,
+        notes: $("#f_notes").value.trim(),
+      };
+      if (isNew) {
+        db.customers.push({ id: Store.uid("c"), ...data, history: [] });
+        toast("顧客を登録しました", "ok");
+      } else {
+        Object.assign(Store.customerById(c.id), data);
+        toast("更新しました", "ok");
+      }
+      Store.save(); closeModal(); App.refresh();
+    };
+  }
+
+  function mount() {
+    const run = () => { aiQuery = $("#aiQuery").value; App.refresh(); };
+    $("#aiRun")?.addEventListener("click", run);
+    $("#aiQuery")?.addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+    $("#aiClear")?.addEventListener("click", () => { aiQuery = ""; App.refresh(); });
+    UI.$$(".chip").forEach(ch => ch.addEventListener("click", () => { aiQuery = ch.dataset.q; App.refresh(); }));
+    $("#addCustomer")?.addEventListener("click", () => form(null));
+    UI.$$(".tbl tbody tr").forEach(tr => tr.addEventListener("click", () => detail(tr.dataset.id)));
+  }
+
+  return { render, mount, setQuery: (q) => { aiQuery = q; } };
+})();
+
+
+/* ===========================================================
+   議事録作成 — 音声録音（MediaRecorder）＋ ライブ文字起こし（Web Speech API）
+   ＋ 担当者メールへ即送信（mailto）
+   =========================================================== */
+const Minutes = (() => {
+  const { $, esc, modal, closeModal, toast } = UI;
+  let mediaRec = null, recog = null, recording = false, seconds = 0, timer = null, chunks = [];
+  let liveText = "", baseText = "", audioURL = null;
+
+  function render() {
+    const db = Store.get();
+    return `
+      <div class="row" style="align-items:flex-start">
+        <div class="card pad" style="flex:1.4;min-width:320px">
+          <div class="section-head"><h2>新規 議事録（録音）</h2></div>
+          <div class="rec-panel">
+            <div style="text-align:center">
+              <button class="rec-btn" id="recBtn">🎙️</button>
+              <div class="rec-time" id="recTime" style="margin-top:12px">00:00</div>
+              <div class="muted" id="recState" style="font-size:12.5px;margin-top:4px">待機中</div>
+              <audio id="recAudio" controls style="width:100%;margin-top:12px;display:none"></audio>
+            </div>
+            <div>
+              <div class="field"><label>件名</label><input id="mTitle" class="input" placeholder="例：仕様確認MTG"></div>
+              <div class="field-row">
+                <div class="field"><label>関連顧客</label>
+                  <select id="mCustomer" class="select">
+                    <option value="">（未選択）</option>
+                    ${db.customers.map(c=>`<option value="${c.id}">${esc(c.company)}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field"><label>日付</label><input id="mDate" class="input" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+              </div>
+              <div class="field"><label>出席者</label><input id="mAttendees" class="input" placeholder="例：山本部長、田中、早野"></div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <label>議事録本文 <span class="muted" id="liveLabel"></span></label>
+            <textarea id="mBody" class="textarea" style="min-height:150px" placeholder="録音ボタンを押すと、話した内容が自動で文字起こしされます（Chrome推奨）。手入力も可能です。"></textarea>
+          </div>
+          <div class="row">
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn" id="mClear">クリア</button>
+            <button class="btn primary" id="mSaveSend">💾 保存して担当者へメール送信</button>
+          </div>
+        </div>
+
+        <div class="card pad" style="flex:1;min-width:280px">
+          <div class="section-head"><h2>保存済み議事録</h2><span class="muted">${db.minutes.length}件</span></div>
+          <div id="minList">
+            ${db.minutes.slice().reverse().map(m => {
+              const c = Store.customerById(m.customerId);
+              return `<div class="history-item" data-id="${m.id}" style="cursor:pointer">
+                <strong>${esc(m.title||"(無題)")}</strong>
+                <div class="date">${m.date} ・ ${esc(c?.company||"顧客未設定")}</div>
+              </div>`;
+            }).join("") || '<span class="muted">まだありません</span>'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function fmt(s){const m=String(Math.floor(s/60)).padStart(2,"0");const ss=String(s%60).padStart(2,"0");return m+":"+ss;}
+
+  async function startRec() {
+    baseText = $("#mBody").value;
+    liveText = "";
+    // 音声録音
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chunks = [];
+      mediaRec = new MediaRecorder(stream);
+      mediaRec.ondataavailable = e => chunks.push(e.data);
+      mediaRec.onstop = () => {
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        audioURL = URL.createObjectURL(blob);
+        const a = $("#recAudio"); a.src = audioURL; a.style.display = "block";
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRec.start();
+    } catch (e) {
+      toast("マイクにアクセスできません（録音はスキップ）", "bad");
+    }
+    // ライブ文字起こし
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      recog = new SR();
+      recog.lang = "ja-JP"; recog.continuous = true; recog.interimResults = true;
+      recog.onresult = (ev) => {
+        let interim = "", finalT = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalT += t + "。\n"; else interim += t;
+        }
+        if (finalT) liveText += finalT;
+        $("#mBody").value = (baseText ? baseText + "\n" : "") + liveText + interim;
+        $("#liveLabel").innerHTML = '<span class="live-dot"></span>文字起こし中…';
+      };
+      recog.onerror = () => {};
+      try { recog.start(); } catch(e) {}
+    } else {
+      $("#liveLabel").textContent = "（このブラウザは自動文字起こし非対応。手入力してください）";
+    }
+
+    recording = true; seconds = 0;
+    $("#recBtn").classList.add("recording"); $("#recBtn").textContent = "■";
+    $("#recState").textContent = "録音中…";
+    timer = setInterval(() => { seconds++; $("#recTime").textContent = fmt(seconds); }, 1000);
+  }
+
+  function stopRec() {
+    recording = false;
+    if (mediaRec && mediaRec.state !== "inactive") mediaRec.stop();
+    if (recog) { try { recog.stop(); } catch(e){} }
+    clearInterval(timer);
+    $("#recBtn").classList.remove("recording"); $("#recBtn").textContent = "🎙️";
+    $("#recState").textContent = "録音完了";
+    $("#liveLabel").textContent = "";
+  }
+
+  function saveSend() {
+    const db = Store.get();
+    const title = $("#mTitle").value.trim() || "(無題)";
+    const customerId = $("#mCustomer").value;
+    const c = Store.customerById(customerId);
+    const body = $("#mBody").value.trim();
+    const m = {
+      id: Store.uid("m"), title, customerId, date: $("#mDate").value,
+      attendees: $("#mAttendees").value.trim(), toEmail: c?.email || "", body,
+    };
+    db.minutes.push(m); Store.save();
+    toast("議事録を保存しました", "ok");
+
+    // メール送信（mailto）
+    const to = c?.email || "";
+    const subject = `【議事録】${title}（${m.date}）`;
+    const mailBody =
+`${c?.company || ""} ${c?.contactName || ""} 様
+
+お世話になっております。アイ・ディ・ケイの${Store.me().name}です。
+本日の打ち合わせ議事録を送付いたします。
+
+■件名：${title}
+■日付：${m.date}
+■出席者：${m.attendees}
+
+────────────────────
+${body}
+────────────────────
+
+ご確認のほど、よろしくお願いいたします。`;
+    const url = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
+    window.location.href = url;
+    App.refresh();
+  }
+
+  function view(id) {
+    const m = Store.get().minutes.find(x => x.id === id);
+    if (!m) return;
+    const c = Store.customerById(m.customerId);
+    modal(`
+      <h3>${esc(m.title)}</h3>
+      <div class="muted" style="margin-bottom:12px">${m.date} ・ ${esc(c?.company||"顧客未設定")} ・ 出席者：${esc(m.attendees||"—")}</div>
+      <div class="card pad" style="white-space:pre-wrap;font-size:13.5px;line-height:1.7;background:#fafbff">${esc(m.body)}</div>
+      <div class="row" style="margin-top:14px"><span class="spacer" style="flex:1"></span>
+        <button class="btn danger sm" id="mDel">削除</button>
+        <button class="btn primary sm" id="mResend">📧 再送信</button>
+      </div>
+    `);
+    $("#mResend").onclick = () => {
+      const subject = `【議事録】${m.title}（${m.date}）`;
+      window.location.href = `mailto:${encodeURIComponent(m.toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(m.body)}`;
+    };
+    $("#mDel").onclick = () => {
+      const db = Store.get(); db.minutes = db.minutes.filter(x => x.id !== id);
+      Store.save(); closeModal(); toast("削除しました"); App.refresh();
+    };
+  }
+
+  function mount() {
+    $("#recBtn")?.addEventListener("click", () => recording ? stopRec() : startRec());
+    $("#mClear")?.addEventListener("click", () => { $("#mBody").value=""; $("#mTitle").value=""; });
+    $("#mSaveSend")?.addEventListener("click", saveSend);
+    UI.$$("#minList .history-item").forEach(el => el.addEventListener("click", () => view(el.dataset.id)));
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   見積作成 — 明細・小計・消費税・合計を自動計算。印刷（PDF化）対応。
+   =========================================================== */
+const Quotes = (() => {
+  const { $, esc, yen, modal, closeModal, toast } = UI;
+
+  function render() {
+    const db = Store.get();
+    return `
+      <div class="card">
+        <div class="section-head pad" style="padding-bottom:0">
+          <h2>見積一覧</h2><span class="muted">${db.quotes.length}件</span>
+          <span class="spacer"></span>
+          <button class="btn primary sm" id="addQuote">＋ 新規見積</button>
+        </div>
+        ${db.quotes.length ? `
+        <table class="tbl">
+          <thead><tr><th>見積番号</th><th>顧客</th><th>日付</th><th style="text-align:right">合計（税込）</th><th></th></tr></thead>
+          <tbody>
+            ${db.quotes.slice().reverse().map(q => {
+              const c = Store.customerById(q.customerId);
+              const t = total(q);
+              return `<tr data-id="${q.id}">
+                <td><strong>${esc(q.quoteNo)}</strong></td>
+                <td>${esc(c?.company||"—")}</td>
+                <td>${q.date}</td>
+                <td style="text-align:right">${yen(t.grand)}</td>
+                <td style="text-align:right"><button class="btn sm" data-print="${q.id}">🖨 印刷</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>` : `<div class="empty"><p>見積はまだありません。</p></div>`}
+      </div>`;
+  }
+
+  function total(q) {
+    const sub = q.items.reduce((s, i) => s + (i.qty * i.price), 0);
+    const tax = Math.floor(sub * (q.taxRate || 0) / 100);
+    return { sub, tax, grand: sub + tax };
+  }
+
+  function form(q) {
+    const isNew = !q;
+    const db = Store.get();
+    q = q || { quoteNo: nextNo(), date: new Date().toISOString().slice(0,10), items: [{name:"",qty:1,unit:"式",price:0}], taxRate: 10, notes:"", customerId: db.customers[0]?.id };
+    let items = JSON.parse(JSON.stringify(q.items));
+
+    const draw = () => {
+      const sub = items.reduce((s,i)=>s+(i.qty*i.price),0);
+      const taxRate = Number($("#qTax")?.value ?? q.taxRate);
+      const tax = Math.floor(sub*taxRate/100);
+      modalBody();
+      function modalBody(){
+        $("#modalBody").innerHTML = `<div class="modal-pad">
+          <h3>${isNew?"新規見積の作成":"見積の編集"}</h3>
+          <div class="field-row">
+            <div class="field"><label>見積番号</label><input id="qNo" class="input" value="${esc(q.quoteNo)}"></div>
+            <div class="field"><label>日付</label><input id="qDate" type="date" class="input" value="${q.date}"></div>
+          </div>
+          <div class="field"><label>顧客</label>
+            <select id="qCustomer" class="select">${db.customers.map(c=>`<option value="${c.id}" ${q.customerId===c.id?"selected":""}>${esc(c.company)}</option>`).join("")}</select>
+          </div>
+          <table class="tbl quote-items">
+            <thead><tr><th>品名</th><th style="width:70px">数量</th><th style="width:60px">単位</th><th style="width:120px">単価</th><th style="width:120px;text-align:right">金額</th><th></th></tr></thead>
+            <tbody>
+              ${items.map((it,idx)=>`<tr>
+                <td><input class="input it-name" data-i="${idx}" value="${esc(it.name)}"></td>
+                <td><input class="input it-qty" type="number" data-i="${idx}" value="${it.qty}"></td>
+                <td><input class="input it-unit" data-i="${idx}" value="${esc(it.unit)}"></td>
+                <td><input class="input it-price" type="number" data-i="${idx}" value="${it.price}"></td>
+                <td style="text-align:right">${yen(it.qty*it.price)}</td>
+                <td><button class="btn ghost sm it-del" data-i="${idx}">✕</button></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+          <button class="btn sm" id="qAddItem" style="margin-top:8px">＋ 明細を追加</button>
+          <div class="quote-total" style="margin-top:16px">
+            <div>小計：${yen(sub)}</div>
+            <div>消費税（<input id="qTax" type="number" value="${taxRate}" style="width:54px;padding:3px 6px;border:1px solid var(--line);border-radius:6px">%）：${yen(tax)}</div>
+            <div class="grand">合計：${yen(sub+tax)}</div>
+          </div>
+          <div class="field" style="margin-top:12px"><label>備考</label><textarea id="qNotes" class="textarea">${esc(q.notes||"")}</textarea></div>
+          <div class="row"><span class="spacer" style="flex:1"></span>
+            <button class="btn" id="qCancel">キャンセル</button>
+            <button class="btn primary" id="qSave">保存</button>
+          </div>
+        </div>`;
+        bind();
+      }
+    };
+
+    const readItems = () => {
+      UI.$$(".it-name").forEach(el=>items[el.dataset.i].name=el.value);
+      UI.$$(".it-qty").forEach(el=>items[el.dataset.i].qty=Number(el.value)||0);
+      UI.$$(".it-unit").forEach(el=>items[el.dataset.i].unit=el.value);
+      UI.$$(".it-price").forEach(el=>items[el.dataset.i].price=Number(el.value)||0);
+    };
+
+    function bind(){
+      UI.$$(".it-qty, .it-price").forEach(el=>el.addEventListener("input", ()=>{readItems();draw();}));
+      UI.$$(".it-name, .it-unit").forEach(el=>el.addEventListener("change", ()=>{readItems();}));
+      $("#qTax").addEventListener("input", draw);
+      $("#qAddItem").onclick = ()=>{readItems();items.push({name:"",qty:1,unit:"式",price:0});draw();};
+      UI.$$(".it-del").forEach(b=>b.onclick=()=>{readItems();items.splice(b.dataset.i,1);if(!items.length)items.push({name:"",qty:1,unit:"式",price:0});draw();});
+      $("#qCancel").onclick = closeModal;
+      $("#qSave").onclick = ()=>{
+        readItems();
+        const data = {
+          quoteNo: $("#qNo").value.trim(), date: $("#qDate").value,
+          customerId: $("#qCustomer").value, items, taxRate: Number($("#qTax").value)||0,
+          notes: $("#qNotes").value.trim(),
+        };
+        if (isNew) { db.quotes.push({id:Store.uid("q"),...data}); toast("見積を作成しました","ok"); }
+        else { Object.assign(db.quotes.find(x=>x.id===q.id), data); toast("更新しました","ok"); }
+        Store.save(); closeModal(); App.refresh();
+      };
+    }
+    modal("<div></div>"); draw();
+  }
+
+  function nextNo() {
+    const y = new Date().getFullYear();
+    const n = Store.get().quotes.length + 1;
+    return `IDK-${y}-${String(n).padStart(4,"0")}`;
+  }
+
+  function printQuote(id) {
+    const q = Store.get().quotes.find(x=>x.id===id);
+    const c = Store.customerById(q.customerId);
+    const t = total(q);
+    const w = window.open("", "_blank");
+    w.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${q.quoteNo}</title>
+      <style>
+        body{font-family:"Noto Sans JP",sans-serif;padding:40px;color:#1f2330}
+        h1{font-size:24px;letter-spacing:.3em;text-align:center;border-bottom:3px double #333;padding-bottom:10px}
+        .head{display:flex;justify-content:space-between;margin:24px 0}
+        table{width:100%;border-collapse:collapse;margin-top:16px}
+        th,td{border:1px solid #ccc;padding:9px 12px;font-size:13px}
+        th{background:#f0f1f7}
+        .r{text-align:right}.grand{font-size:18px;font-weight:900}
+        .from{text-align:right}
+      </style></head><body>
+      <h1>御 見 積 書</h1>
+      <div class="head">
+        <div>
+          <div style="font-size:18px;font-weight:700;border-bottom:1px solid #333;padding-bottom:4px">${esc(c?.company||"")} 御中</div>
+          <div style="margin-top:8px">ご担当：${esc(c?.contactName||"")} 様</div>
+          <div style="margin-top:20px">下記の通りお見積り申し上げます。</div>
+          <div class="grand" style="margin-top:10px">御見積金額：${yen(t.grand)}（税込）</div>
+        </div>
+        <div class="from">
+          <div>見積番号：${esc(q.quoteNo)}</div>
+          <div>発行日：${q.date}</div>
+          <div style="margin-top:16px;font-weight:700">アイ・ディ・ケイ株式会社</div>
+          <div>営業部 ${esc(Store.me().name)}</div>
+          <div>${esc(Store.me().email)}</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>品名</th><th>数量</th><th>単位</th><th class="r">単価</th><th class="r">金額</th></tr></thead>
+        <tbody>
+          ${q.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="r">${i.qty}</td><td>${esc(i.unit)}</td><td class="r">${yen(i.price)}</td><td class="r">${yen(i.qty*i.price)}</td></tr>`).join("")}
+          <tr><td colspan="4" class="r">小計</td><td class="r">${yen(t.sub)}</td></tr>
+          <tr><td colspan="4" class="r">消費税（${q.taxRate}%）</td><td class="r">${yen(t.tax)}</td></tr>
+          <tr><td colspan="4" class="r grand">合計</td><td class="r grand">${yen(t.grand)}</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:16px;font-size:13px">備考：${esc(q.notes||"")}</div>
+      <script>window.onload=()=>window.print()<\/script>
+      </body></html>`);
+    w.document.close();
+  }
+
+  function mount() {
+    $("#addQuote")?.addEventListener("click", ()=>form(null));
+    UI.$$(".tbl tbody tr").forEach(tr=>tr.addEventListener("click", e=>{
+      if (e.target.dataset.print) { printQuote(e.target.dataset.print); return; }
+      form(Store.get().quotes.find(x=>x.id===tr.dataset.id));
+    }));
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   工程表 — スプレッドシート型の階層ガント
+   左固定列：No / 内容（大工程）/ 項目（小工程）/ 開始日 / 終了日
+   日付軸：月ごとにグループ化＋曜日、土日網掛け
+   =========================================================== */
+const Projects = (() => {
+  const { $, esc, modal, closeModal, toast } = UI;
+
+  // 大工程（group）と配下の小工程（item）テンプレート＋工程色
+  const GROUPS = [
+    { name: "発注書・仕様書", color: "#6c63ff", items: ["発注書", "制作仕様書"] },
+    { name: "設計",         color: "#2563eb", items: ["組立図発行", "部品図発行"] },
+    { name: "制作",         color: "#16a34a", items: ["部品製作", "購入部品", "商品"] },
+    { name: "電気",         color: "#0891b2", items: ["電気設計", "制御盤"] },
+    { name: "組立",         color: "#d97706", items: ["機械組立", "電気工事"] },
+    { name: "試運転",       color: "#db2777", items: ["ソフト", "試運転"] },
+    { name: "FAT",          color: "#9333ea", items: ["社内検査", "FAT検査図書", "FAT"] },
+    { name: "搬入",         color: "#ea580c", items: ["搬入据付（出荷）", "搬入据付（搬入）", "試運転バリデーション"] },
+    { name: "その他",       color: "#64748b", items: [] },
+  ];
+  const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+  // 表示モード（スイッチ）："existing"＝既存案件 / "new"＝新規案件
+  let mode = "existing";
+  const kindOf = (p) => (p.kind === "new" ? "new" : "existing");
+  const colorOf = (g) => (GROUPS.find(x => x.name === g) || { color: "#64748b" }).color;
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+  const md = (s) => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const ymd = (s) => { if (!s) return "—"; const d = new Date(s); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  // 納期：明示の deliveryDate があればそれ、無ければ工程表の最終終了日
+  const dueOf = (p) => p.deliveryDate || (p.schedule || []).map(t => t.end).reduce((a, b) => (a > b ? a : b), "");
+  // 納期までの残日数で状態（色・ラベル）を返す
+  function statusOf(p) {
+    const d = dueOf(p);
+    if (!d) return { cls: "od-none", label: "未設定", color: "#94a3b8" };
+    const diff = dayDiff(todayStr(), d);
+    if (diff < 0)   return { cls: "od-late", label: `${-diff}日超過`, color: "#dc2626" };
+    if (diff <= 14) return { cls: "od-soon", label: `あと${diff}日`,  color: "#d97706" };
+    return { cls: "od-ok", label: `あと${diff}日`, color: "#1d6fc4" };
+  }
+
+  // 全案件まとめで表示する主要日程（この5つだけ分かれば良い）
+  const MSDEF = [
+    { key: "po",       label: "注文書受領日", color: "#6c63ff" },
+    { key: "fat",      label: "FAT",          color: "#9333ea" },
+    { key: "ship",     label: "出荷予定日",   color: "#ea580c" },
+    { key: "onsite",   label: "現地作業日",   color: "#0891b2" },
+    { key: "delivery", label: "納品日",       color: "#16a34a" },
+  ];
+  // 案件の主要5日程を取得。明示の p.ms を優先し、無ければ工程表・注文書から推定
+  function milestonesOf(p) {
+    const ms = p.ms || {};
+    const sch = p.schedule || [];
+    const find = (pred) => { const t = sch.find(pred); return t ? t.start : ""; };
+    const poRecv = (p.orders || []).filter(o => o.received && o.date).map(o => o.date).sort().slice(-1)[0] || "";
+    return {
+      po:       ms.po       || poRecv || find(t => t.item.includes("発注書")),
+      fat:      ms.fat      || find(t => t.group === "FAT" && t.item === "FAT") || find(t => t.group === "FAT"),
+      ship:     ms.ship     || find(t => t.item.includes("出荷")) || find(t => t.item.includes("搬入")),
+      onsite:   ms.onsite   || find(t => t.item.includes("現地") || t.item.includes("搬入据付（搬入）") || t.item.includes("バリデーション") || t.item.includes("据付")),
+      delivery: ms.delivery || dueOf(p),
+    };
+  }
+
+  function render() {
+    const db = Store.get();
+    const all = db.projects;
+    const list = all.filter(p => kindOf(p) === mode);
+    const nNew = all.filter(p => kindOf(p) === "new").length;
+    const nExist = all.length - nNew;
+    return `
+      <div class="card">
+        <div class="section-head pad" style="padding-bottom:0">
+          <h2>工程表</h2><span class="muted">${list.length}件</span>
+          <span class="spacer"></span>
+          <button class="btn primary sm" id="addProj">＋ 新規工程表</button>
+        </div>
+        <div class="pad" style="padding-top:12px;padding-bottom:0">
+          <div class="seg" id="projMode">
+            <button type="button" class="seg-btn ${mode === "new" ? "on" : ""}" data-mode="new">新規案件 <b>${nNew}</b></button>
+            <button type="button" class="seg-btn ${mode === "existing" ? "on" : ""}" data-mode="existing">既存案件 <b>${nExist}</b></button>
+          </div>
+        </div>
+        <div class="pad">
+          ${overviewCard(list)}
+          ${list.map(p => projCard(p)).join("") || `<div class="empty"><p>${mode === "new" ? "新規案件" : "既存案件"}はまだありません。</p></div>`}
+        </div>
+      </div>`;
+  }
+
+  // 全案件まとめ：各案件の主要5日程だけを同一タイムライン上にマーカー表示（塗りつぶしバーは使わない）
+  function overviewCard(projsAll) {
+    const src = projsAll || Store.get().projects;
+    const projs = src.filter(p => (p.schedule || []).length);
+    if (!projs.length) return "";
+
+    const rowsData = projs.map(p => ({ p, ms: milestonesOf(p) }));
+    const allDates = rowsData.flatMap(r => Object.values(r.ms).filter(Boolean));
+    if (!allDates.length) return "";
+    const min = allDates.reduce((a, b) => a < b ? a : b);
+    const max = allDates.reduce((a, b) => a > b ? a : b);
+    const span = Math.max(1, dayDiff(min, max) + 1);
+    const days = [...Array(span)].map((_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
+
+    const months = [];
+    days.forEach(d => {
+      const key = d.getFullYear() + "-" + d.getMonth();
+      const last = months[months.length - 1];
+      if (last && last.key === key) last.count++;
+      else months.push({ key, m: d.getMonth() + 1, count: 1 });
+    });
+    const isWend = (d) => d.getDay() === 0 || d.getDay() === 6;
+    const todayIdx = dayDiff(min, todayStr());
+
+    const monthRow = `<tr>
+      <th class="sticky o0" colspan="4" style="left:0"></th>
+      ${months.map(mo => `<th class="mon" colspan="${mo.count}">${mo.m}月</th>`).join("")}
+    </tr>`;
+    const headRow = `<tr>
+      <th class="sticky o0 ov-no">装置No</th>
+      <th class="sticky o1 ov-name">案件名</th>
+      <th class="sticky o2 ov-cust">顧客</th>
+      <th class="sticky o3 ov-due">納品日</th>
+      ${days.map(d => `<th class="day ${isWend(d) ? "wend" : ""}">${d.getDate()}</th>`).join("")}
+    </tr>`;
+
+    const sorted = rowsData.slice().sort((a, b) => (a.ms.delivery || "9999") < (b.ms.delivery || "9999") ? -1 : 1);
+    const body = sorted.map(({ p, ms }) => {
+      const c = Store.customerById(p.customerId);
+      const st = statusOf(p);
+      // この行のマーカー（同日複数は縦に少しずらして表示）
+      const marks = {};
+      MSDEF.forEach(m => {
+        const dt = ms[m.key];
+        if (!dt) return;
+        const idx = dayDiff(min, dt);
+        (marks[idx] = marks[idx] || []).push(m);
+      });
+      const idxs = Object.keys(marks).map(Number);
+      const firstIdx = Math.min(...idxs), lastIdx = Math.max(...idxs);
+      const cells = days.map((d, i) => {
+        const wend = isWend(d) ? "wend" : "";
+        const tdy = i === todayIdx ? "today" : "";
+        let inner = "";
+        if (i >= firstIdx && i <= lastIdx) inner += `<div class="ms-line"></div>`;
+        (marks[i] || []).forEach((m, k) => {
+          const off = k ? `;margin-top:${k * 11}px` : "";
+          inner += `<div class="ms-mk" style="background:${m.color}${off}" title="${m.label}：${ymd(ms[m.key])}"></div>`;
+        });
+        return `<td class="cell ${wend} ${tdy}">${inner}</td>`;
+      }).join("");
+      return `<tr>
+        <td class="sticky o0 ov-no">${p.machineNo ? `<span class="badge active">${esc(p.machineNo)}</span>` : "—"}</td>
+        <td class="sticky o1 ov-name">${esc(p.name)}</td>
+        <td class="sticky o2 ov-cust">${esc(c?.company || "—")}</td>
+        <td class="sticky o3 ov-due">${ymd(ms.delivery)}<br><span class="od-badge ${st.cls}">${st.label}</span></td>
+        ${cells}
+      </tr>`;
+    }).join("");
+
+    const legend = MSDEF.map(m => `<span><i style="background:${m.color}"></i>${m.label}</span>`).join("");
+
+    return `
+      <div class="card pad gchart-wrap" style="margin-bottom:18px">
+        <div class="gtitle">
+          <h3 style="font-size:15px;margin:0">全案件まとめ（主要日程）</h3>
+          <span class="muted" style="font-size:12px">${projs.length}件を同一タイムラインで表示・納品日が近い順／縦の赤線=本日</span>
+        </div>
+        <div class="ms-legend">${legend}</div>
+        <div class="gchart gov">
+          <table>
+            <thead>${monthRow}${headRow}</thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function projCard(p) {
+    const c = Store.customerById(p.customerId);
+    const sch = p.schedule || [];
+    if (!sch.length) return "";
+    // 全体スパン
+    const all = sch.flatMap(t => [t.start, t.end]);
+    const min = all.reduce((a, b) => a < b ? a : b);
+    const max = all.reduce((a, b) => a > b ? a : b);
+    const span = Math.max(1, dayDiff(min, max) + 1);
+    const days = [...Array(span)].map((_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
+
+    // 月グループ（月見出しの colspan 用）
+    const months = [];
+    days.forEach(d => {
+      const key = d.getFullYear() + "-" + d.getMonth();
+      const last = months[months.length - 1];
+      if (last && last.key === key) last.count++;
+      else months.push({ key, m: d.getMonth() + 1, count: 1 });
+    });
+
+    const isWend = (d) => d.getDay() === 0 || d.getDay() === 6;
+
+    // ヘッダ（月行・曜日行）
+    const monthRow = `<tr>
+      <th class="sticky s0" colspan="5"></th>
+      ${months.map(mo => `<th class="mon" colspan="${mo.count}">${mo.m}月</th>`).join("")}
+    </tr>`;
+    const weekRow = `<tr>
+      <th class="sticky s0 c-no">No</th>
+      <th class="sticky s1 c-grp">内容</th>
+      <th class="sticky s2 c-item">項目</th>
+      <th class="sticky s3 c-date">開始日</th>
+      <th class="sticky s4 c-date">終了日</th>
+      ${days.map(d => `<th class="day ${isWend(d) ? "wend" : ""}">${WEEK[d.getDay()]}</th>`).join("")}
+    </tr>`;
+
+    // バー描画（行データ→日セル列）
+    const barRow = (start, end, color, cls = "") => {
+      const s = dayDiff(min, start), e = dayDiff(min, end);
+      return days.map((d, i) => {
+        const wend = isWend(d) ? "wend" : "";
+        if (i >= s && i <= e) {
+          const edge = (i === s ? "first " : "") + (i === e ? "last" : "");
+          return `<td class="cell ${wend}"><div class="bar ${cls} ${edge}" style="background:${color}"></div></td>`;
+        }
+        return `<td class="cell ${wend}"></td>`;
+      }).join("");
+    };
+
+    // 本体（大工程ごとに見出し行＋小工程行）
+    let no = 0;
+    const body = GROUPS.map(g => {
+      const items = sch.filter(t => t.group === g.name);
+      if (!items.length) return "";
+      no++;
+      const gmin = items.map(t => t.start).reduce((a, b) => a < b ? a : b);
+      const gmax = items.map(t => t.end).reduce((a, b) => a > b ? a : b);
+      const head = `<tr class="grp">
+        <td class="sticky s0 c-no">${no}</td>
+        <td class="sticky s1 c-grp">${esc(g.name)}</td>
+        <td class="sticky s2 c-item"></td>
+        <td class="sticky s3 c-date">${md(gmin)}</td>
+        <td class="sticky s4 c-date">${md(gmax)}</td>
+        ${barRow(gmin, gmax, g.color, "gbar")}
+      </tr>`;
+      const rows = items.map(t => `<tr>
+        <td class="sticky s0 c-no"></td>
+        <td class="sticky s1 c-grp"></td>
+        <td class="sticky s2 c-item">${esc(t.item)}</td>
+        <td class="sticky s3 c-date">${md(t.start)}</td>
+        <td class="sticky s4 c-date">${md(t.end)}</td>
+        ${barRow(t.start, t.end, g.color)}
+      </tr>`).join("");
+      return head + rows;
+    }).join("");
+
+    return `
+      <div class="card pad gchart-wrap" style="margin-bottom:18px" data-pid="${p.id}">
+        <div class="gtitle">
+          ${p.machineNo ? `<span class="badge active">${esc(p.machineNo)}</span>` : ""}
+          <h3 style="font-size:15px;margin:0">${esc(p.name)}</h3>
+          <span class="muted" style="font-size:12px">${esc(c?.company || "顧客未設定")}</span>
+          <span class="muted" style="font-size:12px">${min} 〜 ${max}</span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn sm proj-edit" data-id="${p.id}">編集</button>
+        </div>
+        <div class="gchart">
+          <table>
+            <thead>${monthRow}${weekRow}</thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // 新規作成時の初期スケジュール（各大工程の代表項目を today 基準で並べる）
+  function defaultSchedule(base) {
+    const plus = (n) => { const d = new Date(base); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const out = [];
+    let cur = 0;
+    GROUPS.forEach(g => g.items.forEach(item => {
+      out.push({ group: g.name, item, start: plus(cur), end: plus(cur + 4) });
+      cur += 5;
+    }));
+    return out;
+  }
+
+  function form(p) {
+    const isNew = !p;
+    const db = Store.get();
+    const base = new Date().toISOString().slice(0, 10);
+    p = p || { machineNo: "", name: "", customerId: db.customers[0]?.id, kind: mode, schedule: defaultSchedule(base) };
+    const sch = p.schedule || [];
+    modal(`
+      <h3>${isNew ? "新規工程表の作成" : "工程表の編集"}</h3>
+      <div class="row">
+        <div class="field" style="flex:0 0 120px"><label>装置No</label><input id="pNo" class="input" value="${esc(p.machineNo || "")}" placeholder="例：M1281"></div>
+        <div class="field" style="flex:1"><label>案件名 *</label><input id="pName" class="input" value="${esc(p.name)}" placeholder="例：カートン開梱機 製作"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1"><label>顧客</label>
+          <select id="pCustomer" class="select">${db.customers.map(c => `<option value="${c.id}" ${p.customerId === c.id ? "selected" : ""}>${esc(c.company)}</option>`).join("")}</select>
+        </div>
+        <div class="field" style="flex:0 0 150px"><label>区分</label>
+          <select id="pKind" class="select">
+            <option value="new" ${kindOf(p) === "new" ? "selected" : ""}>新規案件</option>
+            <option value="existing" ${kindOf(p) === "existing" ? "selected" : ""}>既存案件</option>
+          </select>
+        </div>
+      </div>
+      <div class="gchart" style="max-height:46vh">
+        <table>
+          <thead><tr>
+            <th class="sticky s0 c-grp" style="left:0">内容</th>
+            <th class="sticky c-item" style="left:96px">項目</th>
+            <th class="c-date" style="width:130px">開始日</th>
+            <th class="c-date" style="width:130px">終了日</th>
+          </tr></thead>
+          <tbody>
+            ${sch.map((t, i) => `<tr>
+              <td class="sticky c-grp" style="left:0"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${colorOf(t.group)};margin-right:5px"></span>${esc(t.group)}</td>
+              <td class="sticky c-item" style="left:96px">${esc(t.item)}</td>
+              <td><input type="date" class="input ph-start" data-i="${i}" value="${t.start}" style="font-size:12px;padding:5px"></td>
+              <td><input type="date" class="input ph-end" data-i="${i}" value="${t.end}" style="font-size:12px;padding:5px"></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:14px"><span class="spacer" style="flex:1"></span>
+        ${isNew ? "" : '<button class="btn danger" id="pDel">削除</button>'}
+        <button class="btn" id="pCancel">キャンセル</button>
+        <button class="btn primary" id="pSave">保存</button>
+      </div>
+    `);
+    $("#pCancel").onclick = closeModal;
+    $("#pSave").onclick = () => {
+      const name = $("#pName").value.trim();
+      if (!name) { toast("案件名は必須です", "bad"); return; }
+      const schedule = sch.map((t, i) => ({
+        group: t.group, item: t.item,
+        start: $(`.ph-start[data-i="${i}"]`).value,
+        end: $(`.ph-end[data-i="${i}"]`).value,
+      }));
+      const kind = $("#pKind").value === "new" ? "new" : "existing";
+      const data = { machineNo: $("#pNo").value.trim(), name, customerId: $("#pCustomer").value, kind, schedule };
+      if (isNew) { db.projects.push({ id: Store.uid("p"), startDate: base, ...data }); toast("工程表を作成しました", "ok"); }
+      else { Object.assign(db.projects.find(x => x.id === p.id), data); toast("更新しました", "ok"); }
+      mode = kind;
+      Store.save(); closeModal(); App.refresh();
+    };
+    if (!isNew) $("#pDel").onclick = () => {
+      if (!confirm("この工程表を削除しますか？")) return;
+      db.projects = db.projects.filter(x => x.id !== p.id);
+      Store.save(); closeModal(); toast("削除しました"); App.refresh();
+    };
+  }
+
+  function mount() {
+    $("#addProj")?.addEventListener("click", () => form(null));
+    UI.$$("#projMode .seg-btn").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.mode === "new" ? "new" : "existing";
+      App.refresh();
+    }));
+    UI.$$(".proj-edit").forEach(b => b.addEventListener("click", () => form(Store.get().projects.find(x => x.id === b.dataset.id))));
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   納期管理 — 注文書をすべて受領した案件（受注確定）の一覧と納期
+   ・機械（装置）ごとに複数の注文書が紐づくことを想定
+   ・全注文書を received:true にした案件を「受注確定」として上段に集約
+   ・下段で注文書の受領状況をチェックで切り替えられる
+   =========================================================== */
+const Delivery = (() => {
+  const { $, $$, esc } = UI;
+
+  const yen = (n) => "¥" + (Number(n) || 0).toLocaleString("ja-JP");
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+  const ymd = (s) => { if (!s) return "—"; const d = new Date(s); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+
+  const orders = (p) => p.orders || [];
+  const allReceived = (p) => orders(p).length > 0 && orders(p).every(o => o.received);
+  const orderSum = (p) => orders(p).reduce((a, o) => a + (Number(o.amount) || 0), 0);
+  // 納期：明示の deliveryDate があればそれ、無ければ工程表の最終終了日
+  const due = (p) => p.deliveryDate || (p.schedule || []).map(t => t.end).reduce((a, b) => (a > b ? a : b), "");
+
+  function status(p) {
+    const d = due(p);
+    if (!d) return { cls: "od-none", label: "納期未設定", n: null };
+    const diff = dayDiff(todayStr(), d);
+    if (diff < 0) return { cls: "od-late", label: `${-diff}日 超過`, n: diff };
+    if (diff <= 14) return { cls: "od-soon", label: `あと ${diff}日`, n: diff };
+    return { cls: "od-ok", label: `あと ${diff}日`, n: diff };
+  }
+
+  function render() {
+    const db = Store.get();
+    const list = db.projects.slice();
+    const confirmed = list.filter(allReceived)
+      .sort((a, b) => (due(a) || "9999") < (due(b) || "9999") ? -1 : 1);
+    const pending = list.filter(p => !allReceived(p));
+
+    const soon = confirmed.filter(p => { const s = status(p); return s.n !== null && s.n >= 0 && s.n <= 14; }).length;
+    const late = confirmed.filter(p => { const s = status(p); return s.n !== null && s.n < 0; }).length;
+
+    return `
+      <div class="card">
+        <div class="section-head pad" style="padding-bottom:0">
+          <h2>納期管理</h2>
+          <span class="muted">注文書をすべて受領した案件と納期</span>
+        </div>
+        <div class="pad">
+          <div class="dlv-stats">
+            <div class="dlv-stat"><div class="n">${confirmed.length}</div><div class="l">受注確定（全注文書 受領）</div></div>
+            <div class="dlv-stat"><div class="n" style="color:var(--warn)">${soon}</div><div class="l">納期まで14日以内</div></div>
+            <div class="dlv-stat"><div class="n" style="color:var(--bad)">${late}</div><div class="l">納期超過</div></div>
+            <div class="dlv-stat"><div class="n" style="color:var(--muted)">${pending.length}</div><div class="l">注文書 未受領あり</div></div>
+          </div>
+
+          <h3 class="dlv-h">受注確定案件（納期が近い順）</h3>
+          ${confirmed.length ? `
+          <div class="dlv-tablewrap">
+            <table class="dlv-table">
+              <thead><tr>
+                <th>装置No</th><th>案件名</th><th>顧客</th>
+                <th>注文書</th><th style="text-align:right">受注金額</th>
+                <th>納期</th><th>残日数</th>
+              </tr></thead>
+              <tbody>
+                ${confirmed.map(p => rowConfirmed(p, db)).join("")}
+              </tbody>
+            </table>
+          </div>` : `<div class="empty"><p>全注文書を受領した案件はまだありません。</p></div>`}
+
+          <h3 class="dlv-h">注文書 受領管理</h3>
+          <p class="muted" style="font-size:12px;margin:0 0 10px">チェックを入れると受領済みになり、すべて受領した案件が上の一覧へ反映されます。</p>
+          <div class="dlv-orders">
+            ${list.map(p => orderCard(p, db)).join("")}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function rowConfirmed(p, db) {
+    const c = Store.customerById(p.customerId);
+    const s = status(p);
+    return `<tr>
+      <td>${p.machineNo ? `<span class="badge active">${esc(p.machineNo)}</span>` : "—"}</td>
+      <td>${esc(p.name)}</td>
+      <td>${esc(c?.company || "—")}</td>
+      <td>${orders(p).length}件</td>
+      <td style="text-align:right">${yen(orderSum(p))}</td>
+      <td>${ymd(due(p))}</td>
+      <td><span class="od-badge ${s.cls}">${s.label}</span></td>
+    </tr>`;
+  }
+
+  function orderCard(p, db) {
+    const c = Store.customerById(p.customerId);
+    const done = allReceived(p);
+    return `<div class="ord-card ${done ? "done" : ""}">
+      <div class="ord-head">
+        ${p.machineNo ? `<span class="badge active">${esc(p.machineNo)}</span>` : ""}
+        <strong>${esc(p.name)}</strong>
+        <span class="muted" style="font-size:12px">${esc(c?.company || "")}</span>
+        <span class="spacer" style="flex:1"></span>
+        ${done
+          ? `<span class="od-badge od-ok">受注確定</span>`
+          : `<span class="od-badge od-soon">${orders(p).filter(o => !o.received).length}件 未受領</span>`}
+        <span class="muted" style="font-size:12px;margin-left:8px">納期 ${ymd(due(p))}</span>
+      </div>
+      <div class="ord-list">
+        ${orders(p).length ? orders(p).map(o => `
+          <label class="ord-row">
+            <input type="checkbox" class="ord-chk" data-pid="${p.id}" data-oid="${o.id}" ${o.received ? "checked" : ""}>
+            <span class="ord-no">${esc(o.no || "—")}</span>
+            <span class="ord-title">${esc(o.title || "")}</span>
+            <span class="spacer" style="flex:1"></span>
+            <span class="ord-amt">${yen(o.amount)}</span>
+            <span class="ord-date muted">${o.received ? "受領 " + ymd(o.date) : "未受領"}</span>
+          </label>`).join("")
+          : `<div class="muted" style="font-size:12px;padding:6px 0">注文書が登録されていません。</div>`}
+      </div>
+    </div>`;
+  }
+
+  function mount() {
+    $$(".ord-chk").forEach(chk => chk.addEventListener("change", () => {
+      const db = Store.get();
+      const p = db.projects.find(x => x.id === chk.dataset.pid);
+      if (!p) return;
+      const o = (p.orders || []).find(x => x.id === chk.dataset.oid);
+      if (!o) return;
+      o.received = chk.checked;
+      o.date = chk.checked ? (o.date || todayStr()) : "";
+      Store.save();
+      App.refresh();
+    }));
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   商品紹介 — 紙媒体（カタログPDF）／動画（ムービー）
+   タブで切替。動画はモーダル内で埋め込み再生。
+   =========================================================== */
+const Products = (() => {
+  const { $, esc, modal, closeModal, toast } = UI;
+  let tab = "all";
+
+  // unDraw のイラスト（カテゴリ別のフォールバック画像）
+  const ART = {
+    "搬送": "https://undraw.co/api/illustrations/c2a17c34?text=conveyor",
+    default: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120'><rect width='200' height='120' fill='%23e7f0fb'/><g fill='%231d6fc4'><rect x='60' y='40' width='80' height='50' rx='6'/><circle cx='75' cy='100' r='8'/><circle cx='125' cy='100' r='8'/></g><text x='100' y='30' font-size='12' fill='%2318316f' text-anchor='middle' font-family='sans-serif'>TOP NOTE</text></svg>`),
+  };
+  const artFor = (p) => `<img src="${ART.default}" alt="${esc(p.name)}">`;
+
+  function render() {
+    const db = Store.get();
+    const list = db.products.filter(p => tab==="all" || p.type===tab);
+    return `
+      <div class="section-head">
+        <div class="row" style="gap:8px">
+          <button class="btn ${tab==="all"?"primary":""} sm" data-tab="all">すべて</button>
+          <button class="btn ${tab==="print"?"primary":""} sm" data-tab="print">📄 紙媒体カタログ</button>
+          <button class="btn ${tab==="video"?"primary":""} sm" data-tab="video">🎬 動画</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn primary sm" id="addProd">＋ 商品を追加</button>
+      </div>
+      <div class="prod-grid">
+        ${list.map(p=>`
+          <div class="card prod-card" data-id="${p.id}">
+            <div class="prod-thumb">
+              ${artFor(p)}
+              ${p.type==="video"?'<div class="play"><span>▶</span></div>':""}
+            </div>
+            <div class="prod-body">
+              <span class="prod-tag ${p.type}">${p.type==="video"?"動画":"紙媒体"}・${esc(p.category)}</span>
+              <strong>${esc(p.name)}</strong>
+              <span class="muted" style="font-size:12.5px;flex:1">${esc(p.desc)}</span>
+              <button class="btn sm" style="margin-top:8px">${p.type==="video"?"▶ 動画を見る":"📄 カタログを開く"}</button>
+            </div>
+          </div>`).join("")}
+      </div>`;
+  }
+
+  function open(p) {
+    if (p.type === "video") {
+      modal(`<h3>${esc(p.name)}</h3>
+        <div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden">
+          <iframe src="${esc(p.video)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allowfullscreen></iframe>
+        </div>
+        <p class="muted" style="margin-top:12px">${esc(p.desc)}</p>
+        <div class="row"><span class="spacer" style="flex:1"></span><button class="btn primary" id="shareV">📧 顧客に紹介メール</button></div>`);
+      $("#shareV").onclick = () => shareMail(p);
+    } else {
+      modal(`<h3>${esc(p.name)}</h3>
+        <div class="prod-thumb" style="border-radius:12px;margin-bottom:14px">${artFor(p)}</div>
+        <div class="badge active">${esc(p.category)}</div>
+        <p style="margin-top:12px;line-height:1.7">${esc(p.desc)}</p>
+        <div class="row" style="margin-top:8px">
+          <a class="btn" href="${esc(p.file||"#")}" target="_blank">📄 カタログPDF（紙媒体）</a>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn primary" id="shareP">📧 顧客に紹介メール</button>
+        </div>`);
+      $("#shareP").onclick = () => shareMail(p);
+    }
+  }
+
+  function shareMail(p) {
+    const subject = `【ご案内】${p.name}`;
+    const body =
+`平素より大変お世話になっております。アイ・ディ・ケイの${Store.me().name}です。
+
+弊社製品「${p.name}」のご案内です。
+${p.desc}
+
+${p.type==="video" ? "▼ 紹介動画\n"+p.video : "詳細カタログを別途お送りいたします。"}
+
+ご興味がございましたら、ぜひ一度デモをご覧いただければ幸いです。
+よろしくお願いいたします。`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function form() {
+    modal(`
+      <h3>商品の追加</h3>
+      <div class="field"><label>商品名 *</label><input id="prName" class="input"></div>
+      <div class="field-row">
+        <div class="field"><label>カテゴリ</label><input id="prCat" class="input" placeholder="搬送 / 検査 / 組立 など"></div>
+        <div class="field"><label>種別</label>
+          <select id="prType" class="select"><option value="print">紙媒体カタログ</option><option value="video">動画</option></select>
+        </div>
+      </div>
+      <div class="field"><label>説明</label><textarea id="prDesc" class="textarea"></textarea></div>
+      <div class="field"><label>動画URL（埋め込み用）/ PDF URL</label><input id="prUrl" class="input" placeholder="https://www.youtube.com/embed/..."></div>
+      <div class="row"><span class="spacer" style="flex:1"></span>
+        <button class="btn" id="prCancel">キャンセル</button>
+        <button class="btn primary" id="prSave">保存</button>
+      </div>`);
+    $("#prCancel").onclick = closeModal;
+    $("#prSave").onclick = () => {
+      const name = $("#prName").value.trim();
+      if(!name){toast("商品名は必須です","bad");return;}
+      const type = $("#prType").value;
+      const url = $("#prUrl").value.trim();
+      Store.get().products.push({
+        id: Store.uid("pr"), name, category: $("#prCat").value.trim()||"その他",
+        type, desc: $("#prDesc").value.trim(), image:"#",
+        ...(type==="video" ? {video:url} : {file:url||"#"}),
+      });
+      Store.save(); closeModal(); toast("商品を追加しました","ok"); App.refresh();
+    };
+  }
+
+  function mount() {
+    UI.$$("[data-tab]").forEach(b=>b.addEventListener("click", ()=>{tab=b.dataset.tab;App.refresh();}));
+    $("#addProd")?.addEventListener("click", form);
+    UI.$$(".prod-card").forEach(c=>c.addEventListener("click", ()=>open(Store.get().products.find(p=>p.id===c.dataset.id))));
+  }
+
+  return { render, mount, setTab: (t) => { tab = t; } };
+})();
+
+
+/* ===========================================================
+   スケジュール — 営業全員の予定を月表示。スタッフ別フィルタ。
+   ＋ Google カレンダー埋め込み（任意のembed URLを設定可能）
+   =========================================================== */
+const Calendar = (() => {
+  const { $, esc, modal, closeModal, toast } = UI;
+  let cur = new Date(); cur.setDate(1);
+  let filterStaff = "all";
+  let mode = "app"; // app | google
+
+  const TYPE = {
+    visit:   ["#6c63ff","訪問"],
+    meeting: ["#2563eb","会議"],
+    call:    ["#16a34a","TEL"],
+    fat:     ["#d97706","FAT立会"],
+    other:   ["#6b7280","その他"],
+  };
+
+  function render() {
+    const db = Store.get();
+    const y = cur.getFullYear(), m = cur.getMonth();
+    return `
+      <div class="cal-head">
+        <button class="btn sm" id="prevM">‹</button>
+        <h2 style="font-size:18px;min-width:140px;text-align:center">${y}年 ${m+1}月</h2>
+        <button class="btn sm" id="nextM">›</button>
+        <button class="btn sm" id="todayBtn">今日</button>
+        <span class="spacer" style="flex:1"></span>
+        <select id="staffFilter" class="select" style="width:auto">
+          <option value="all">全営業</option>
+          ${db.staff.map(s=>`<option value="${s.id}" ${filterStaff===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}
+        </select>
+        <button class="btn ${mode==="app"?"primary":""} sm" data-mode="app">アプリ</button>
+        <button class="btn ${mode==="google"?"primary":""} sm" data-mode="google">Google連携</button>
+        <button class="btn primary sm" id="addEvent">＋ 予定</button>
+      </div>
+      ${mode==="google" ? googleView() : appView(y,m,db)}`;
+  }
+
+  function appView(y, m, db) {
+    const first = new Date(y, m, 1);
+    const startDow = first.getDay();
+    const daysInMonth = new Date(y, m+1, 0).getDate();
+    const todayStr = new Date().toISOString().slice(0,10);
+    const cells = [];
+    for (let i=0;i<startDow;i++) cells.push(null);
+    for (let d=1;d<=daysInMonth;d++) cells.push(d);
+    while (cells.length % 7) cells.push(null);
+
+    const evFor = (d) => {
+      const ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      return db.calendar.filter(e=>e.date===ds && (filterStaff==="all"||e.staffId===filterStaff));
+    };
+
+    return `
+      <div class="cal-grid" style="margin-bottom:8px">
+        ${["日","月","火","水","木","金","土"].map((w,i)=>`<div class="dow ${i===0?"sun":i===6?"sat":""}">${w}</div>`).join("")}
+      </div>
+      <div class="cal-grid">
+        ${cells.map(d=>{
+          if(!d) return `<div class="cal-day other"></div>`;
+          const ds=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+          const evs=evFor(d);
+          return `<div class="cal-day ${ds===todayStr?"today":""}" data-date="${ds}">
+            <div class="dnum">${d}</div>
+            ${evs.map(e=>{const[col]=TYPE[e.type]||TYPE.other;const st=Store.staffById(e.staffId);
+              return `<div class="cal-event" style="background:${col}" title="${esc(e.title)} (${esc(st?.name||"")})">${e.start} ${esc(e.title)}</div>`;}).join("")}
+          </div>`;
+        }).join("")}
+      </div>
+      <div class="legend">
+        ${Object.entries(TYPE).map(([k,[c,l]])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}
+        <span class="muted">　※ 予定をクリックで追加・編集</span>
+      </div>`;
+  }
+
+  function googleView() {
+    let saved = ""; try { saved = localStorage.getItem("idk_gcal_url") || ""; } catch (e) {}
+    return `
+      <div class="card pad">
+        <h3 style="font-size:15px;margin-bottom:8px">Google カレンダー連携</h3>
+        <p class="muted" style="font-size:13px">営業全員の共有カレンダーを埋め込み表示します。Googleカレンダーの「設定 → カレンダーの統合 → 埋め込みコード」のURL（<code>https://calendar.google.com/calendar/embed?src=...</code>）を貼り付けてください。</p>
+        <div style="display:flex;gap:8px;margin:12px 0">
+          <input id="gcalUrl" class="input" placeholder="https://calendar.google.com/calendar/embed?src=..." value="${esc(saved)}">
+          <button class="btn primary" id="gcalSave">表示</button>
+        </div>
+        ${saved ? `<iframe src="${esc(saved)}" style="width:100%;height:560px;border:1px solid var(--line);border-radius:12px"></iframe>`
+                : `<div class="empty"><p>埋め込みURLを設定すると、ここに営業全員のGoogleカレンダーが表示されます。</p></div>`}
+      </div>`;
+  }
+
+  function eventForm(date, ev) {
+    const db = Store.get();
+    const isNew = !ev;
+    ev = ev || { staffId: Store.get().meId, title:"", date, start:"10:00", end:"11:00", type:"visit" };
+    modal(`
+      <h3>${isNew?"予定の追加":"予定の編集"}</h3>
+      <div class="field"><label>件名 *</label><input id="eTitle" class="input" value="${esc(ev.title)}"></div>
+      <div class="field-row">
+        <div class="field"><label>担当</label>
+          <select id="eStaff" class="select">${db.staff.map(s=>`<option value="${s.id}" ${ev.staffId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
+        </div>
+        <div class="field"><label>種別</label>
+          <select id="eType" class="select">${Object.entries(TYPE).map(([k,[,l]])=>`<option value="${k}" ${ev.type===k?"selected":""}>${l}</option>`).join("")}</select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>日付</label><input id="eDate" type="date" class="input" value="${ev.date}"></div>
+        <div class="field"><label>開始</label><input id="eStart" type="time" class="input" value="${ev.start}"></div>
+        <div class="field"><label>終了</label><input id="eEnd" type="time" class="input" value="${ev.end}"></div>
+      </div>
+      <div class="row"><span class="spacer" style="flex:1"></span>
+        ${isNew?"":'<button class="btn danger" id="eDel">削除</button>'}
+        <button class="btn" id="eCancel">キャンセル</button>
+        <button class="btn primary" id="eSave">保存</button>
+      </div>`);
+    $("#eCancel").onclick = closeModal;
+    $("#eSave").onclick = () => {
+      const title=$("#eTitle").value.trim();
+      if(!title){toast("件名は必須です","bad");return;}
+      const data={staffId:$("#eStaff").value,type:$("#eType").value,title,date:$("#eDate").value,start:$("#eStart").value,end:$("#eEnd").value};
+      if(isNew){db.calendar.push({id:Store.uid("e"),...data});toast("予定を追加しました","ok");}
+      else{Object.assign(db.calendar.find(x=>x.id===ev.id),data);toast("更新しました","ok");}
+      Store.save();closeModal();App.refresh();
+    };
+    if(!isNew)$("#eDel").onclick=()=>{db.calendar=db.calendar.filter(x=>x.id!==ev.id);Store.save();closeModal();toast("削除しました");App.refresh();};
+  }
+
+  function dayPopup(ds) {
+    const evs = Store.get().calendar.filter(e=>e.date===ds);
+    modal(`<h3>${ds} の予定</h3>
+      ${evs.map(e=>{const st=Store.staffById(e.staffId);const[col,l]=TYPE[e.type]||TYPE.other;
+        return `<div class="history-item ev-edit" data-id="${e.id}" style="cursor:pointer">
+          <span class="badge" style="background:${col}22;color:${col}">${l}</span>
+          <strong style="margin-left:6px">${e.start}–${e.end} ${esc(e.title)}</strong>
+          <div class="date">${esc(st?.name||"")}（${esc(st?.dept||"")}）</div></div>`;}).join("") || '<span class="muted">予定なし</span>'}
+      <div class="row" style="margin-top:14px"><span class="spacer" style="flex:1"></span>
+        <button class="btn primary" id="addOnDay">＋ この日に予定追加</button></div>`);
+    $("#addOnDay").onclick = () => eventForm(ds, null);
+    UI.$$(".ev-edit").forEach(el=>el.addEventListener("click", ()=>eventForm(ds, Store.get().calendar.find(x=>x.id===el.dataset.id))));
+  }
+
+  function mount() {
+    $("#prevM")?.addEventListener("click", ()=>{cur.setMonth(cur.getMonth()-1);App.refresh();});
+    $("#nextM")?.addEventListener("click", ()=>{cur.setMonth(cur.getMonth()+1);App.refresh();});
+    $("#todayBtn")?.addEventListener("click", ()=>{cur=new Date();cur.setDate(1);App.refresh();});
+    $("#staffFilter")?.addEventListener("change", e=>{filterStaff=e.target.value;App.refresh();});
+    $("#addEvent")?.addEventListener("click", ()=>eventForm(new Date().toISOString().slice(0,10), null));
+    UI.$$("[data-mode]").forEach(b=>b.addEventListener("click", ()=>{mode=b.dataset.mode;App.refresh();}));
+    UI.$$(".cal-day[data-date]").forEach(d=>d.addEventListener("click", ()=>dayPopup(d.dataset.date)));
+    $("#gcalSave")?.addEventListener("click", ()=>{try{localStorage.setItem("idk_gcal_url",$("#gcalUrl").value.trim());}catch(e){}toast("保存しました","ok");App.refresh();});
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   社内チャット — 部署チャンネル ＋ 個人DM
+   =========================================================== */
+const Chat = (() => {
+  const { $, esc, toast } = UI;
+  let activeId = "ch1";
+
+  function channelsFor() {
+    const db = Store.get();
+    const me = db.meId;
+    const depts = db.channels.filter(c => c.members.includes(me));
+    const dms = db.staff.filter(s => s.id !== me).map(s => ({ id:"dm:"+s.id, name:s.name, type:"dm", staff:s }));
+    return { depts, dms };
+  }
+
+  function render() {
+    const db = Store.get();
+    const { depts, dms } = channelsFor();
+    const active = [...depts, ...dms].find(c => c.id === activeId) || depts[0];
+    activeId = active?.id || "ch1";
+    const msgs = db.messages.filter(m => m.channelId === activeId);
+
+    return `
+      <div class="chat-wrap">
+        <div class="chat-side">
+          <h4>部署 / チャンネル</h4>
+          ${depts.map(c=>`<div class="ch-item ${c.id===activeId?"active":""}" data-id="${c.id}"># ${esc(c.name)}</div>`).join("")}
+          <h4>ダイレクトメッセージ</h4>
+          ${dms.map(c=>`<div class="ch-item ${c.id===activeId?"active":""}" data-id="${c.id}">
+            <span class="dotav" style="background:${c.staff.color}">${esc(c.staff.name[0])}</span>${esc(c.staff.name)}</div>`).join("")}
+        </div>
+        <div class="chat-main">
+          <div class="chat-header">${active?.type==="dm"?"💬 "+esc(active.name):"# "+esc(active?.name||"")}
+            <span class="muted" style="font-size:12px;font-weight:400">${active?.type==="dm"?"ダイレクトメッセージ":(active?.members?.length||0)+"名"}</span>
+          </div>
+          <div class="chat-msgs" id="chatMsgs">
+            ${msgs.map(m=>msgHTML(m)).join("") || '<div class="empty" style="margin:auto"><p>まだメッセージがありません。最初のメッセージを送りましょう。</p></div>'}
+          </div>
+          <div class="chat-input">
+            <input id="chatText" class="input" placeholder="メッセージを入力…（Enterで送信）">
+            <button class="btn primary" id="chatSend">送信</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function msgHTML(m) {
+    const me = Store.get().meId;
+    const u = Store.staffById(m.from);
+    const mine = m.from === me;
+    return `<div class="msg ${mine?"me":""}">
+      <div class="who">${esc(u?.name||"")} ・ ${esc(m.time)}</div>
+      <div class="bubble">${esc(m.text)}</div>
+    </div>`;
+  }
+
+  function send() {
+    const text = $("#chatText").value.trim();
+    if (!text) return;
+    const db = Store.get();
+    const now = new Date();
+    const time = now.toISOString().slice(0,10) + " " + String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    db.messages.push({ id: Store.uid("msg"), channelId: activeId, from: db.meId, text, time });
+    Store.save();
+    App.refresh();
+    setTimeout(()=>{ const el=$("#chatMsgs"); if(el) el.scrollTop=el.scrollHeight; $("#chatText")?.focus(); },10);
+  }
+
+  function mount() {
+    UI.$$(".ch-item").forEach(c=>c.addEventListener("click", ()=>{activeId=c.dataset.id;App.refresh();}));
+    $("#chatSend")?.addEventListener("click", send);
+    $("#chatText")?.addEventListener("keydown", e=>{ if(e.key==="Enter") send(); });
+    const el=$("#chatMsgs"); if(el) el.scrollTop=el.scrollHeight;
+  }
+
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   ダッシュボード — KPIサマリ＋本日の予定＋直近の動き
+   =========================================================== */
+const Dashboard = (() => {
+  const { $, esc, yen, statusBadge } = UI;
+
+  // unDraw のイラスト（営業/分析）
+  const HERO = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><g fill='none'><rect x='40' y='60' width='320' height='180' rx='12' fill='%23e7f0fb'/><rect x='60' y='90' width='120' height='14' rx='7' fill='%231d6fc4'/><rect x='60' y='120' width='200' height='10' rx='5' fill='%23a9caec'/><rect x='60' y='140' width='160' height='10' rx='5' fill='%23a9caec'/><rect x='60' y='180' width='80' height='40' rx='8' fill='%2318316f'/><circle cx='300' cy='150' r='42' fill='%231d6fc4'/><path d='M300 130 v20 h18' stroke='%23fff' stroke-width='5' stroke-linecap='round'/></g></svg>`);
+
+  function render() {
+    const db = Store.get();
+    const todayStr = new Date().toISOString().slice(0,10);
+    const won = db.customers.filter(c=>c.status==="won").length;
+    const active = db.customers.filter(c=>c.status==="active").length;
+    const lead = db.customers.filter(c=>c.status==="lead").length;
+    const pipeline = db.quotes.reduce((s,q)=>{
+      const sub=q.items.reduce((a,i)=>a+i.qty*i.price,0); return s+sub+Math.floor(sub*q.taxRate/100);
+    },0);
+    const myEvents = db.calendar.filter(e=>e.date===todayStr).sort((a,b)=>a.start.localeCompare(b.start));
+
+    return `
+      <div class="hero">
+        <div>
+          <div class="muted" style="font-size:13px">${todayStr}（${"日月火水木金土"[new Date().getDay()]}）</div>
+          <h2>こんにちは、${esc(Store.me().name)} さん</h2>
+          <p class="muted">本日の予定は <strong>${myEvents.length}件</strong>、進行中の商談は <strong>${active}件</strong> です。今日も頑張りましょう！</p>
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" onclick="location.hash='#minutes'">🎙️ 議事録を作成</button>
+            <button class="btn" onclick="location.hash='#customers'">👥 顧客を探す</button>
+          </div>
+        </div>
+        <img src="${HERO}" alt="">
+      </div>
+
+      <div class="stat-grid" style="margin-bottom:20px">
+        <div class="card stat"><div class="label">受注</div><div class="num" style="color:var(--ok)">${won}</div><div class="sub muted">件</div></div>
+        <div class="card stat"><div class="label">商談中</div><div class="num" style="color:var(--warn)">${active}</div><div class="sub muted">件</div></div>
+        <div class="card stat"><div class="label">見込み</div><div class="num" style="color:var(--info)">${lead}</div><div class="sub muted">件</div></div>
+        <div class="card stat"><div class="label">見積総額</div><div class="num" style="font-size:22px">${yen(pipeline)}</div><div class="sub muted">提出済み</div></div>
+      </div>
+
+      <div class="row" style="align-items:flex-start">
+        <div class="card pad" style="flex:1;min-width:280px">
+          <div class="section-head"><h2>本日の予定</h2><span class="muted">${myEvents.length}件</span></div>
+          ${myEvents.map(e=>{const st=Store.staffById(e.staffId);
+            return `<div class="history-item"><strong>${e.start}–${e.end}</strong> ${esc(e.title)}<div class="date">${esc(st?.name||"")}</div></div>`;}).join("") || '<span class="muted">予定はありません。</span>'}
+          <button class="btn sm" style="margin-top:10px" onclick="location.hash='#calendar'">カレンダーを開く →</button>
+        </div>
+        <div class="card pad" style="flex:1.3;min-width:300px">
+          <div class="section-head"><h2>注目の商談</h2></div>
+          <table class="tbl">
+            <tbody>
+              ${db.customers.filter(c=>c.status==="active").map(c=>`
+                <tr onclick="location.hash='#customers'">
+                  <td><strong>${esc(c.company)}</strong><br><span class="muted">${esc(c.history?.[c.history.length-1]?.text||"")}</span></td>
+                  <td style="text-align:right">${statusBadge(c.status)}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function mount() {}
+  return { render, mount };
+})();
+
+
+/* ===========================================================
+   円形ハブ（ホームランチャー）— 自己完結型
+   ・参考デザインのドーナツUIを全画面オーバーレイで表示
+   ・index.html / app.js / build.js を一切変更せず動作するよう、
+     スタイル・DOM・起動処理をこのファイル内に内包している
+   ・配色は TOP NOTE ロゴ（ブルー/ネイビー/チャコール）から抽出
+   =========================================================== */
+(function HubHome() {
+  const cx = 310, cy = 310, Rout = 300, Rin = 178, GAP = 2.2, midR = (Rout + Rin) / 2;
+
+  // ユーザー指定の8項目（商品紹介は紙／動画に分割）
+  const SEGMENTS = [
+    { view: "customers", tab: null,    jp: "顧客管理",       en: "CUSTOMER", ic: "👥", color: "#14305a" },
+    { view: "minutes",   tab: null,    jp: "議事録作成",     en: "MINUTES",  ic: "🎙️", color: "#193e76" },
+    { view: "quotes",    tab: null,    jp: "見積作成",       en: "QUOTE",    ic: "📄", color: "#1d4d92" },
+    { view: "projects",  tab: null,    jp: "工程表",         en: "SCHEDULE", ic: "📋", color: "#2160ac" },
+    { view: "products",  tab: "print", jp: "商品紹介・紙",   en: "CATALOG",  ic: "📖", color: "#2569c2" },
+    { view: "products",  tab: "video", jp: "商品紹介・動画", en: "MOVIE",    ic: "🎬", color: "#2f79cf" },
+    { view: "calendar",  tab: null,    jp: "スケジュール",   en: "CALENDAR", ic: "📅", color: "#4a8ad6" },
+    { view: "chat",      tab: null,    jp: "社内チャット",   en: "CHAT",     ic: "💬", color: "#6a9fdd" },
+  ];
+
+  const STYLE = `
+    #hubHome{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;
+      flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto;}
+    #hubHome.open{display:flex;}
+    #hubHome .hh-title{font-size:13px;color:var(--muted);letter-spacing:.06em;margin-bottom:16px;text-align:center;}
+    #hubHome .hh-title b{color:var(--accent-d);font-size:15px;display:block;margin-bottom:4px;letter-spacing:.1em;}
+    #hubHome .hh-stage{position:relative;width:min(86vw,560px);aspect-ratio:1;}
+    #hubHome .hh-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 42px rgba(20,48,90,.26));}
+    #hubHome .hh-seg{cursor:pointer;transform-origin:310px 310px;transition:transform .16s ease;outline:none;}
+    #hubHome .hh-seg path{transition:filter .16s ease;}
+    #hubHome .hh-seg:hover{transform:scale(1.015);}
+    #hubHome .hh-seg:hover path{filter:brightness(1.13);}
+    #hubHome .hh-seg:focus-visible path{filter:brightness(1.18);stroke:#fff;stroke-width:2;}
+    #hubHome .hh-seg text{fill:#fff;pointer-events:none;font-family:"Noto Sans JP",system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.22);}
+    #hubHome .hh-ic{font-size:21px;}
+    #hubHome .hh-jp{font-size:15.5px;font-weight:700;}
+    #hubHome .hh-en{font-size:8.5px;font-weight:600;letter-spacing:.13em;opacity:.78;}
+    #hubHome .hh-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      width:47%;aspect-ratio:1;border-radius:50%;background:#fff;border:none;
+      box-shadow:0 12px 30px rgba(20,48,90,.16),inset 0 0 0 1px #eef2f8;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:.16s;padding:0;}
+    #hubHome .hh-center:hover{box-shadow:0 16px 38px rgba(20,48,90,.26);transform:translate(-50%,-50%) scale(1.03);}
+    #hubHome .hh-center img{width:64%;max-width:140px;height:auto;}
+    #hubHome .hh-fallback{font-size:clamp(15px,3.2vw,22px);font-weight:900;color:var(--charcoal);}
+    #hubHome .hh-center-jp{font-size:clamp(11px,2.4vw,14px);font-weight:700;color:var(--accent-d);letter-spacing:.08em;}
+    #hubHome .hh-center-en{font-size:clamp(8px,1.8vw,10px);font-weight:600;color:var(--muted);letter-spacing:.2em;}
+    #hubHome .hh-tip{margin-top:20px;font-size:12.5px;color:var(--muted);text-align:center;}
+    #hubHome .hh-close{position:absolute;top:18px;right:20px;width:40px;height:40px;border-radius:10px;
+      border:1px solid var(--line);background:#fff;font-size:16px;color:var(--muted);cursor:pointer;}
+    #hubHome .hh-close:hover{border-color:#c9cdda;}
+    .nav-item.hh-nav{cursor:pointer;}
+    .nav-item.hh-nav.active{background:linear-gradient(135deg,var(--accent),var(--accent-d));color:#fff;box-shadow:0 6px 16px rgba(29,111,196,.32);}
+  `;
+
+  const pt = (r, topDeg) => {
+    const a = (topDeg - 90) * Math.PI / 180;
+    return [ (cx + r * Math.cos(a)).toFixed(2), (cy + r * Math.sin(a)).toFixed(2) ];
+  };
+  function wedge(i) {
+    const c = i * 45, a0 = c - 22.5 + GAP, a1 = c + 22.5 - GAP;
+    const [ox0, oy0] = pt(Rout, a0), [ox1, oy1] = pt(Rout, a1);
+    const [ix1, iy1] = pt(Rin, a1),  [ix0, iy0] = pt(Rin, a0);
+    return `M ${ox0} ${oy0} A ${Rout} ${Rout} 0 0 1 ${ox1} ${oy1} `
+         + `L ${ix1} ${iy1} A ${Rin} ${Rin} 0 0 0 ${ix0} ${iy0} Z`;
+  }
+  function segSvg(s, i) {
+    const c = i * 45;
+    // 各セグメントの帯の中央に「アンカー点」を取り、そこから画面の縦方向に
+    // アイコン→日本語→英語を積む（半径方向ではなく画面上で常に縦積みにするため、
+    // 左右(3時/9時)の横書きラベルとアイコンが重ならない）。
+    const [ax, ayStr] = pt(midR, c);
+    const ay = Number(ayStr);
+    return `<g class="hh-seg" data-view="${s.view}" data-tab="${s.tab || ""}" role="button" tabindex="0" aria-label="${s.jp}">
+        <path d="${wedge(i)}" fill="${s.color}"></path>
+        <text class="hh-ic" x="${ax}" y="${(ay - 38).toFixed(2)}" text-anchor="middle" dominant-baseline="central">${s.ic}</text>
+        <text class="hh-jp" x="${ax}" y="${(ay + 6).toFixed(2)}" text-anchor="middle" dominant-baseline="central">${s.jp}</text>
+        <text class="hh-en" x="${ax}" y="${(ay + 28).toFixed(2)}" text-anchor="middle" dominant-baseline="central">${s.en}</text>
+      </g>`;
+  }
+
+  function open()  { document.getElementById("hubHome")?.classList.add("open"); syncNav(true); }
+  function close() { document.getElementById("hubHome")?.classList.remove("open"); syncNav(false); }
+  function syncNav(active) {
+    document.querySelector(".nav-item.hh-nav")?.classList.toggle("active", active);
+    if (active) document.querySelectorAll(".nav-item:not(.hh-nav)").forEach(a => a.classList.remove("active"));
+  }
+
+  function go(view, tab) {
+    close();
+    if (typeof App !== "undefined" && App.route) App.route(view);
+    location.hash = "#" + view;
+    if (view === "products" && tab) {
+      setTimeout(() => { document.querySelector('.prod-grid')?.parentNode
+        ?.querySelector('[data-tab="' + tab + '"]')?.click(); }, 90);
+    }
+  }
+
+  function build() {
+    if (document.getElementById("hubHome")) return;
+
+    const style = document.createElement("style");
+    style.id = "hubHomeStyles";
+    style.textContent = STYLE;
+    document.head.appendChild(style);
+
+    const logo = window.TOPNOTE_LOGO_H || "";
+    const overlay = document.createElement("div");
+    overlay.id = "hubHome";
+    overlay.innerHTML = `
+      <button class="hh-close" type="button" aria-label="閉じる">✕</button>
+      <div class="hh-title"><b>営業支援ツール</b>必要な機能をタップしてください</div>
+      <div class="hh-stage">
+        <svg class="hh-svg" viewBox="0 0 620 620" xmlns="http://www.w3.org/2000/svg">
+          ${SEGMENTS.map(segSvg).join("")}
+        </svg>
+        <button class="hh-center" type="button" aria-label="ダッシュボードを開く">
+          ${logo ? `<img src="${logo}" alt="TOP NOTE">` : `<span class="hh-fallback">TOP NOTE</span>`}
+          <span class="hh-center-jp">営業支援ツール</span>
+          <small class="hh-center-en">COMMUNICATION</small>
+        </button>
+      </div>
+      <p class="hh-tip">中央のロゴでダッシュボードへ／右上 ✕ で閉じます</p>`;
+    document.body.appendChild(overlay);
+
+    overlay.querySelectorAll(".hh-seg").forEach(g => {
+      const view = g.dataset.view, tab = g.dataset.tab || null;
+      const act = () => go(view, tab);
+      g.addEventListener("click", act);
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+    });
+    overlay.querySelector(".hh-center").addEventListener("click", () => go("dashboard"));
+    overlay.querySelector(".hh-close").addEventListener("click", close);
+
+    // サイドバー先頭に「ホーム（円形メニュー）」を追加（app.js を変更せずに合流）
+    const nav = document.getElementById("nav");
+    if (nav && !nav.querySelector(".hh-nav")) {
+      const item = document.createElement("a");
+      item.href = "#";
+      item.className = "nav-item hh-nav";
+      item.innerHTML = `<span class="ic">⊕</span>ホーム（円形メニュー）`;
+      item.addEventListener("click", e => { e.preventDefault(); open(); });
+      nav.insertBefore(item, nav.firstChild);
+    }
+
+    // 通常ナビ／検索などで他ビューへ動いたらオーバーレイは閉じる
+    document.querySelectorAll(".nav-item:not(.hh-nav)").forEach(a => a.addEventListener("click", close));
+
+    open(); // 入室後の最初の画面として表示（PIN画面が上に被るため解錠後に見える）
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(build, 0));
+  } else {
+    setTimeout(build, 0);
+  }
+
+  window.HubHome = { open, close };
+})();
+
+
+/* ===========================================================
+   App — ルーター（ハッシュ遷移）＋ 各ビューの描画・マウント
+   =========================================================== */
+// 何か問題が起きたら画面上に表示する（無言の失敗を防ぐ）
+window.onerror = function (msg, src, line, col) {
+  const b = document.getElementById("errBanner");
+  if (b) { b.style.display = "block"; b.textContent = "⚠ エラー: " + msg + " (行" + line + ")"; }
+  return false;
+};
+
+const App = (() => {
+  const { $, $$ } = UI;
+
+  const VIEWS = {
+    dashboard: { title: "ダッシュボード", mod: () => Dashboard },
+    customers: { title: "顧客管理",       mod: () => Customers },
+    minutes:   { title: "議事録作成",     mod: () => Minutes },
+    quotes:    { title: "見積作成",       mod: () => Quotes },
+    projects:  { title: "工程表",         mod: () => Projects },
+    delivery:  { title: "納期管理",       mod: () => Delivery },
+    products:  { title: "商品紹介",       mod: () => Products },
+    calendar:  { title: "スケジュール",   mod: () => Calendar },
+    chat:      { title: "社内チャット",   mod: () => Chat },
+  };
+
+  let current = "dashboard";
+
+  function refresh() { route(current, true); }
+
+  function route(name, keep) {
+    if (!VIEWS[name]) name = "dashboard";
+    current = name;
+    const { title, mod } = VIEWS[name];
+    const m = mod();
+    $("#pageTitle").textContent = title;
+    $("#view").innerHTML = m.render();
+    m.mount && m.mount();
+    // ナビのアクティブ表示
+    $$(".nav-item").forEach(a => a.classList.toggle("active", a.dataset.view === name));
+    // モバイル：メニューを閉じる
+    if (!keep) $("#sidebar").classList.remove("open");
+    window.scrollTo(0, 0);
+  }
+
+  function onHash() {
+    const name = location.hash.replace("#", "") || "dashboard";
+    route(name);
+  }
+
+  const DEMO_PIN = "1234";
+
+  // 全角数字→半角、数字以外を除去（IME・全角入力にも対応）
+  function normPin(s) {
+    return String(s || "")
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[^0-9]/g, "");
+  }
+
+  // PIN入室画面の制御
+  function unlock() {
+    const lock = $("#lockScreen");
+    if (lock) { lock.style.display = "none"; lock.remove(); } // 確実に隠して要素ごと除去
+  }
+  function initLock() {
+    const lock = $("#lockScreen"), input = $("#pinInput"), dots = $$("#pinDots i");
+    if (!lock || !input) return;            // 万一PIN画面がなければ素通り
+    if (window.TOPNOTE_LOGO_H) $("#lockLogo").src = window.TOPNOTE_LOGO_H;
+    const paint = (n) => dots.forEach((d, i) => d.classList.toggle("on", i < n));
+    const tryEnter = () => {
+      const val = normPin(input.value);
+      if (val === DEMO_PIN) { unlock(); }
+      else {
+        $("#pinErr").textContent = "PINが違います（デモ用：1234）";
+        input.value = ""; paint(0); input.focus();
+      }
+    };
+    input.addEventListener("input", () => {
+      const v = normPin(input.value);
+      if (input.value !== v) input.value = v;  // 全角等を正規化（変化時のみ書き戻す）
+      paint(v.length); $("#pinErr").textContent = "";
+      if (v.length >= 4) setTimeout(tryEnter, 120);
+    });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); tryEnter(); } });
+    $("#pinEnter").addEventListener("click", (e) => { e.preventDefault(); tryEnter(); });
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 100);
+  }
+
+  function init() {
+    initLock();
+    UI.init();
+    // 初期化メニュー（リセット）— ブランド長押し的にダブルクリックでリセット
+    $(".brand").addEventListener("dblclick", () => {
+      if (confirm("デモデータを初期状態にリセットしますか？")) { Store.reset(); refresh(); }
+    });
+    $("#hamburger").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+    // ナビ：hashchange に加え、クリックで直接 route も呼ぶ（確実に切替）
+    $$(".nav-item").forEach(a => a.addEventListener("click", (e) => {
+      const view = a.dataset.view;
+      if (!view) return;
+      e.preventDefault();
+      location.hash = "#" + view;
+      route(view);
+    }));
+    // 全体検索 → 顧客ビューのAI検索へ
+    $("#globalSearch").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        Customers.setQuery(e.target.value);
+        location.hash = "#customers";
+        e.target.value = "";
+      }
+    });
+    // ロゴ（TOP NOTE）
+    if (window.TOPNOTE_LOGO_H) $("#brandLogo").src = window.TOPNOTE_LOGO_H;
+    // ユーザー表示
+    $("#meName").textContent = Store.me().name;
+    $("#meAvatar").textContent = Store.me().name[0];
+    $("#meAvatar").style.background = Store.me().color;
+
+    window.addEventListener("hashchange", onHash);
+    onHash();
+
+    // 保存できない環境（file:// 制限など）では一時動作であることを通知
+    if (!Store.canStore()) {
+      setTimeout(() => UI.toast("メモ：この環境ではデータ保存ができないため、ページを閉じると入力内容は消えます（操作は問題なく試せます）", "bad"), 600);
+    }
+  }
+
+  return { init, refresh, route };
+})();
+
+document.addEventListener("DOMContentLoaded", () => {
+  try { App.init(); }
+  catch (e) {
+    const b = document.getElementById("errBanner");
+    if (b) { b.style.display = "block"; b.textContent = "⚠ 初期化エラー: " + (e && e.message); }
+  }
+});
+
+</script>
+</body>
+</html>
